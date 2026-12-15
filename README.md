@@ -1,17 +1,24 @@
 # Pico Focus Room
 
-A minimal WebXR focus timer room for PICO headsets, built with Three.js in a single index.html. Built for the PICO Space Program.
+A calm focus timer room for PICO headsets, built with the **PICO Spatial SDK (Kotlin, PICO OS 6)** for the PICO Space Program. Ported from an earlier WebXR prototype after the team confirmed web apps are not an eligible competition track.
 
 ## What it does
-- Calm circular room with pillars and a glowing breathing ring.
-- 25-minute focus timer with start/pause, driven by the render loop so it stays in sync in-headset and on desktop.
-- WebXR entry via Three.js VRButton (PICO Browser).
-- Desktop fallback: open index.html in any modern browser.
+- Spatial window built with `DefaultWindowContainer`, `PicoTheme`, and PICO Spatial UI `Text`/`Button` components (`com.pico.spatial.ui.design`).
+- Glowing breathing ring (4 seconds in, 4 seconds out) drawn around the timer.
+- 25-minute focus timer with start/pause, reset, and a session-complete state.
+- Timer state is pure Kotlin in `FocusTimer.kt`, so it is easy to unit test.
+
+## Track
+- Track A: Android / Kotlin with the PICO Spatial SDK (`com.pico.spatial` BOM 6.3.4).
+- Entry points: `SpatialApplication` launches `mainApp` via `com.pico.spatial.ui.foundation.dsl.launch`; `LaunchActivity` extends `SpatialLaunchActivity`.
+- The manifest declares the `pico.spatial.windowcontainer` metadata for the main spatial window.
 
 ## Run
-Serve the folder over HTTPS (WebXR requires a secure context), then open it in the PICO Browser and tap Enter VR. For desktop testing, any static server works, for example: npx serve .
+1. Open the project in Android Studio with the PICO Spatial SDK / PICO OS 6 tooling.
+2. Sync Gradle (the PICO SDK artifacts come from the ByteDance PICO repository in `settings.gradle.kts`).
+3. Build and deploy the `app` module to a PICO headset or the PICO emulator.
 
 ## Next
-- Session presets (5 / 25 / 50 minutes) selectable with the VR trigger.
+- Session presets (5 / 25 / 50 minutes) selectable in the spatial window.
 - Ambient sound toggle.
 - Test on a physical PICO headset.
