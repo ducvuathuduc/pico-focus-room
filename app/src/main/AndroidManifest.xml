@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-feature android:name="com.pico.feature.spatial" android:required="true" />
     <application
         android:name=".app.SpatialApplication"
         android:allowBackup="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PicoFocusRoom">
+        android:theme="@style/Theme.SpatialApp">
         <activity
             android:name=".app.LaunchActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="com.pico.spatial.mode" android:value="spatial" />
+            <meta-data android:name="pico.spatial.windowcontainer.isMain" android:value="true" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultWidth" android:value="1280" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultHeight" android:value="720" />
+            <meta-data android:name="pico.spatial.windowcontainer.minWidth" android:value="640" />
+            <meta-data android:name="pico.spatial.windowcontainer.minHeight" android:value="360" />
         </activity>
     </application>
 </manifest>
