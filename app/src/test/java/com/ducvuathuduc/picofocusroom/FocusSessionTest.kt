@@ -9,6 +9,49 @@ import org.junit.Test
 
 class FocusSessionTest {
     @Test
+    fun currentEditPausesAtSubmissionAndCanReplaceAMarkerWhilePaused() {
+        val running = FocusSession(10).act(SessionAction.START, 500)
+        val edit = MarkerEdit(running, "  p. 5  ")
+        assertTrue(edit.valid)
+        val saved = edit.saveIfCurrent(running, edit.draft, 1_750)
+        assertEquals("p. 5", saved.marker)
+        assertEquals(8_750L, saved.frameAt(30_000).remainingMillis)
+        assertEquals(SessionAction.RESUME, saved.actionAt(30_000))
+        val replacement = MarkerEdit(saved, "p. 6")
+        val changed = replacement.saveIfCurrent(saved, "p. 6", 31_000)
+        assertEquals("p. 6", changed.marker)
+        assertEquals(saved.frameAt(31_000), changed.frameAt(31_000))
+    }
+
+    @Test
+    fun queuedSaveCannotSubmitNewTextOrInterruptAResumedSession() {
+        val running = FocusSession(10).markAndPause("p. 1", 0).act(SessionAction.START, 0)
+        val edit = MarkerEdit(running, "p. 2")
+        assertSame(running, edit.saveIfCurrent(running, "p. 3", 200))
+        val paused = running.act(SessionAction.PAUSE, 500)
+        val resumed = paused.act(SessionAction.RESUME, 1_500)
+        assertSame(paused, edit.saveIfCurrent(paused, edit.draft, 1_000))
+        assertSame(resumed, edit.saveIfCurrent(resumed, edit.draft, 2_000))
+        assertTrue(resumed.frameAt(2_000).isRunning)
+        assertEquals("p. 1", resumed.marker)
+    }
+
+    @Test
+    fun invalidOrExpiredEditCannotConsumeTheDraftOrChangeTheSavedCue() {
+        val running = FocusSession(1).markAndPause("p. 4", 0).act(SessionAction.START, 0)
+        for (text in listOf("", "  ", "a\nb", "x".repeat(41))) {
+            val edit = MarkerEdit(running, text)
+            assertFalse(edit.valid)
+            assertSame(running, edit.saveIfCurrent(running, text, 750))
+        }
+        val valid = MarkerEdit(running, "p. 5")
+        assertSame(running, valid.saveIfCurrent(running, valid.draft, 1_000))
+        assertEquals("p. 4", running.marker)
+        assertEquals("p. 5", valid.draft)
+        assertTrue(running.frameAt(1_000).isFinished)
+    }
+
+    @Test
     fun markingPausesAtTheTapAndOneResumeExcludesTheWholeBreak() {
         val running = FocusSession(300).act(SessionAction.START, 1_000)
         val marked = running.markAndPause("  p. 12, line 3  ", 3_234)

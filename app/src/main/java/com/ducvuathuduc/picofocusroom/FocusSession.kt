@@ -65,3 +65,14 @@ internal class FocusSession private constructor(
         }
     }
 }
+
+/** Bind a save to the session and text that enabled it, even if the event arrives late. */
+internal class MarkerEdit(private val shown: FocusSession, val draft: String) {
+    val marker = shown.marker
+    val valid = FocusSession.isValidMarker(draft)
+
+    fun saveIfCurrent(session: FocusSession, currentDraft: String, nowMillis: Long): FocusSession {
+        if (session !== shown || draft != currentDraft) return session
+        return session.markAndPause(draft, nowMillis)
+    }
+}
