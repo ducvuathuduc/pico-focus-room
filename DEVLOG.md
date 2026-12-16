@@ -6,20 +6,20 @@ December 16, 2026 — PICO Space Program build log
 
 Pico Focus Room started as a small WebXR prototype. When I checked the PICO Space Program rules, web apps were not an eligible track, so keeping the prototype in the browser would not have counted. Instead of dressing up the old version, I removed the WebXR code and rebuilt the idea as a native spatial window in Kotlin with the PICO Spatial SDK for PICO OS 6. The goal stayed the same: a calm place to start one focused work session without a busy interface competing for attention.
 
-## What the app does today
+## One session in a spatial window
 
-The window shows a 25-minute focus timer with Start/Pause and Reset controls, plus a session-complete state when the countdown reaches zero. Around the timer is a soft glowing ring that breathes slowly — four seconds in, four seconds out — so the window feels alive even when I am not touching it. I deliberately kept the feature list short. A focus tool that asks me to configure ten things before starting has already failed at its job.
+The timer initializes at `25:00` and stays paused until you press Start. Start and Pause share a button. Reset returns the timer to `25:00` paused. At zero, the interface shows “Session complete. Take a breath.” and offers **Start again**.
 
-## How it is built
+## How the window starts
 
-The app is a single-module Android/Kotlin project. SpatialApplication sets up the spatial environment, and MainActivity extends SpatialActivity and hosts the window in a DefaultWindowContainer. The interface is built from PICO Spatial UI components — PicoTheme, Text and Button — rather than a custom 3D scene, which keeps the window consistent with the rest of PICO OS. The timer runs on a simple one-second countdown loop: each tick updates the remaining time, Pause freezes it, Reset returns to 25:00, and reaching zero switches the window to its session-complete message. BreathingRing is a small custom view that animates the ring's scale and opacity on the same four-second rhythm.
+The [manifest](app/src/main/AndroidManifest.xml) declares `LaunchActivity` as the launcher for the `Default` window. [LaunchActivity](app/src/main/java/com/ducvuathuduc/picofocusroom/app/LaunchActivity.kt) extends the SDK's `SpatialLaunchActivity`. In [SpatialApplication](app/src/main/java/com/ducvuathuduc/picofocusroom/app/SpatialApplication.kt), `onCreate()` calls `launch(::mainApp)`. [Main.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/Main.kt) places `FocusRoom` inside `DefaultWindowContainer` and `PicoTheme`.
 
-## How to run it
+[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) draws two circles on a Compose `Canvas`. The blue ring follows the timer's elapsed time. While running, the UI samples `SystemClock.elapsedRealtime()` roughly every 100 ms. Delayed updates catch up, and [paused time is excluded](TUTORIAL.md). The timer lives in the current composition. Discarding it loses the session.
 
-Open the project in Android Studio with the PICO Spatial SDK for PICO OS 6 installed, then build and run the app module on a PICO headset or the PICO emulator. The window opens with the timer at 25:00; press Start to begin a session.
+## Build evidence and open checks
 
-## What I learned, and what is next
+The checkout at `133c8c5` failed to build. After fixes to the Android and PICO SDK configuration, launcher import and window registration, a clean local build produced a debug APK with the updated timer. All four Gradle JVM tests passed. Lint reported six warnings and no errors.
 
-The biggest lesson so far is that porting is not translating line by line. The WebXR version thought in scenes and meshes; the native version thinks in windows and components, and the design got simpler and calmer because of that. Honest status: the code builds as a native Spatial SDK app, but I have not yet tested this build on a physical PICO headset, so comfort, text size at real distance, and ring brightness in-headset are still open questions. Next I want to run it on hardware, tune the ring so it is present but not distracting, and add a short break timer after each session.
+Installation and launch on the official PICO emulator or a headset remain unverified. The next step is to follow the [build and emulator instructions](README.md#build-and-test), then check the ring, text and controls at the default and minimum window sizes.
 
 Building for the PICO Space Program. #PICOSpaceProgram #PICO #XRDev

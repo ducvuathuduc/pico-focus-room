@@ -2,30 +2,45 @@
 
 December 16, 2026 — Pico Focus Room, built for the PICO Space Program
 
-This tutorial walks through the two pieces of logic behind Pico Focus Room, my native PICO Spatial SDK app: the 25-minute focus timer and the breathing ring around it. The full code is in app/src/main/java/com/ducvuathuduc/picofocusroom/FocusTimer.kt.
+How much time is left if the first screen update arrives 2.4 seconds after Start? In a 25-minute session, the display should already read `24:58`. We can test that without waiting for a real clock.
 
-## 1. Keep timer state pure
+## 1. Pass time into the timer
 
-Instead of putting countdown logic inside the UI, the timer is a small immutable data class:
+[FocusTimer.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusTimer.kt) keeps the session in an immutable `FocusTimerState`. Starting a session records a timestamp. Calling `frameAt(nowMillis)` returns a `FocusTimerFrame` with elapsed time, remaining time and a label that rounds partial seconds up. Pausing saves the exact remaining milliseconds. Calling `reset()` restores the configured duration and leaves the timer paused.
 
-- FocusTimerState holds totalSeconds (25 * 60 by default), remainingSeconds, and isRunning.
-- toggle() returns a copy with isRunning flipped — that is Start and Pause in one function.
-- tick() does nothing when paused or already at zero; otherwise it subtracts one second and stops automatically when the countdown reaches zero.
-- reset() returns a fresh state with the same total.
-- label formats the remaining time as mm:ss, and isFinished is true when the timer reaches zero after starting.
+Save this example as `TimerExample.kt` alongside a copy of `FocusTimer.kt`.
 
-Because every function returns a new state instead of mutating anything, the whole timer can be unit-tested on a desktop JVM: start it, tick it 60 times, and check the label reads 24:00. No headset, emulator, or UI needed to prove the logic is right. The spatial window only has to call tick() once per second and render whatever state comes back.
+```kotlin
+package com.ducvuathuduc.picofocusroom
 
-## 2. Breathe with a sine wave
+fun main() {
+    val timer = FocusTimerState().start(0L)
+    check(timer.frameAt(2_400L).label == "24:58")
 
-The ring uses one function, breathingScale(elapsedSeconds). It takes the elapsed time, divides by an 8-second period, and maps a sine wave into a scale between 0.92 and 1.08. Shifting the sine by one means the ring starts at its smallest, grows smoothly for four seconds, then shrinks for four seconds — a slow breath with no sudden direction changes, which matters in a headset where abrupt motion is uncomfortable.
+    val paused = timer.pause(2_400L)
+    check(paused.frameAt(7_400L).remainingMillis == 1_497_600L)
 
-Keeping this as a pure function of time has the same benefit as the timer: I can check the values at 0, 2, 4, and 8 seconds in a test and know the animation is correct before ever putting a headset on.
+    val resumed = paused.start(7_400L)
+    check(resumed.frameAt(1_504_999L).label == "00:01")
+    check(resumed.frameAt(1_505_000L).isFinished)
+}
+```
 
-## 3. Why structure it this way
+Using Kotlin 2.0.0 and JDK 17, run these commands in that folder. A successful run exits silently.
 
-Spatial UI code is the hardest part to test — it needs the PICO Spatial SDK, an emulator, or hardware. By pushing every decision (when to stop, what to display, how big the ring is) into plain Kotlin functions, the untestable layer shrinks to drawing. If the timer ever misbehaves in-headset, I know the bug is in rendering or in the one-second loop, not in the logic.
+```sh
+kotlinc FocusTimer.kt TimerExample.kt -include-runtime -d timer-example.jar
+java -jar timer-example.jar
+```
 
-Next steps for the app: test on a physical PICO headset, tune the ring brightness, and add a short break timer after each session.
+The five-second pause moves the finish from 1,500,000 ms to 1,505,000 ms. The gap before the first update has no effect on the deadline.
+
+## 2. Draw the timer and ring from the same frame
+
+[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) samples `SystemClock.elapsedRealtime()` on Start and Pause. While running, it requests another sample after a 100 ms delay. A late refresh catches up at the next sample.
+
+The Compose canvas uses `breathingScale` to scale one circle's radius. The triangular wave grows from 0.85 to 1.15 over four active seconds and shrinks back over the next four. Pausing holds the ring at its current phase.
+
+Run `bash scripts/check-focus-timer.sh` from the repository root for more [timer checks](tests/FocusTimerRegression.kt). Use the [emulator checklist](README.md#try-it-on-the-pico-emulator) to check readability and whether the full ring fits when you resize the window.
 
 #PICOSpaceProgram #PICO #Kotlin #XRDev
