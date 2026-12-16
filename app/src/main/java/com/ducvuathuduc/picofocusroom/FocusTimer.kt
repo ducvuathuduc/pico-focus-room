@@ -87,9 +87,16 @@ internal data class FocusTimerFrame(
     val label: String get() = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
 }
 
+private const val MIN_BREATHING_SCALE = 0.85f
+private const val MAX_BREATHING_SCALE = 1.15f
+
+internal fun breathingRingRadius(diameter: Float, strokeWidth: Float, elapsedSeconds: Float): Float =
+    ((diameter - strokeWidth).coerceAtLeast(0f) / 2f) *
+        (breathingScale(elapsedSeconds) / MAX_BREATHING_SCALE)
+
 /** Breathing-ring cue: 4s in, 4s out, matching the original room. */
 fun breathingScale(elapsedSeconds: Float): Float {
     val phase = (elapsedSeconds % 8f) / 8f
     val wave = if (phase < 0.5f) phase * 2f else (1f - phase) * 2f
-    return 0.85f + wave * 0.3f
+    return MIN_BREATHING_SCALE + wave * (MAX_BREATHING_SCALE - MIN_BREATHING_SCALE)
 }

@@ -79,9 +79,21 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             Text(if (frame.isFinished) "Session complete. Take a breath." else "Breathe in, breathe out. Focus.")
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(32.dp)) {
                 Canvas(Modifier.widthIn(max = 320.dp).aspectRatio(1f)) {
-                    val radius = size.minDimension / 2f * breathingScale(frame.elapsedMillis / 1_000f)
-                    drawCircle(color = Color(0xFF334155), radius = size.minDimension / 2f, center = Offset(size.width / 2, size.height / 2), style = Stroke(width = 10f))
-                    drawCircle(color = Color(0xFF38BDF8), radius = radius, center = Offset(size.width / 2, size.height / 2), style = Stroke(width = 14f))
+                    val trackStroke = 10f
+                    val cueStroke = 14f
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    if (size.minDimension > trackStroke) {
+                        drawCircle(
+                            color = Color(0xFF334155),
+                            radius = (size.minDimension - trackStroke) / 2f,
+                            center = center,
+                            style = Stroke(width = trackStroke),
+                        )
+                    }
+                    val radius = breathingRingRadius(size.minDimension, cueStroke, frame.elapsedMillis / 1_000f)
+                    if (radius > 0f) {
+                        drawCircle(color = Color(0xFF38BDF8), radius = radius, center = center, style = Stroke(width = cueStroke))
+                    }
                 }
                 Text(frame.label)
             }

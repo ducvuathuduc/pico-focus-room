@@ -110,6 +110,19 @@ class FocusTimerTest {
     }
 
     @Test
+    fun breathingStrokeFitsInsideCompressedAndFullSizePanels() {
+        val stroke = 14f
+        for (diameter in listOf(16f, 24f, 80f, 320f)) {
+            val start = breathingRingRadius(diameter, stroke, 0f)
+            val expanded = breathingRingRadius(diameter, stroke, 4f)
+            assertTrue(expanded > start)
+            assertTrue(expanded + stroke / 2f <= diameter / 2f + 0.0001f)
+            assertEquals(start, breathingRingRadius(diameter, stroke, 8f), 0.0001f)
+        }
+        assertEquals(0f, breathingRingRadius(10f, stroke, 4f), 0f)
+    }
+
+    @Test
     fun aMonotonicClockThatMovedBackFreezesAtTheSavedRemainder() {
         val running = FocusTimerState(5).start(10_000)
         val restored = checkNotNull(FocusTimerState.restore(running.saveAt(12_250), 100))
