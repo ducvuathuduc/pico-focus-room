@@ -53,7 +53,9 @@ internal class FocusSession private constructor(
     fun clearMarker(displayed: FocusSession = this): FocusSession =
         if (this !== displayed || marker.isEmpty()) this
         else FocusSession(timer, "", started)
-    fun reset() = FocusSession(timer.reset(), "", false)
+    fun reset(displayed: FocusSession = this): FocusSession =
+        if (this !== displayed) this
+        else FocusSession(timer.reset(), "", false)
 
     fun saveAt(nowMillis: Long) = arrayListOf<Any>(timer.saveAt(nowMillis), marker, started)
 

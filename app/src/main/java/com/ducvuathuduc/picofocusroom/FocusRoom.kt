@@ -97,9 +97,12 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                     frameTime = now
                 }) { Text(action.label) }
                 Button(onClick = {
-                    session = session.reset()
-                    draft = ""
-                    focus.clearFocus()
+                    val updated = session.reset(displayed)
+                    if (updated !== session) {
+                        session = updated
+                        draft = ""
+                        focus.clearFocus()
+                    }
                 }) { Text("Reset") }
             }
         }

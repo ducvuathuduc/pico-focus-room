@@ -9,6 +9,20 @@ import org.junit.Test
 
 class FocusSessionTest {
     @Test
+    fun queuedResetCannotDiscardANewerSession() {
+        val old = FocusSession(10).act(SessionAction.START, 500)
+        val newer = old.reset(old).act(SessionAction.START, 1_000).saveMarker("chapter 2", 1_500)
+        assertSame(newer, newer.reset(old))
+        assertTrue(newer.frameAt(2_000).isRunning)
+        assertEquals("chapter 2", newer.marker)
+
+        val cleared = newer.reset(newer)
+        assertEquals("", cleared.marker)
+        assertEquals(10_000L, cleared.frameAt(2_000).remainingMillis)
+        assertEquals(SessionAction.START, cleared.actionAt(2_000))
+    }
+
+    @Test
     fun queuedClearCannotRemoveAReplacementOrRestartTheTimer() {
         val running = FocusSession(10).act(SessionAction.START, 500)
         val displayed = running.saveMarker("p. 12", 1_000)
