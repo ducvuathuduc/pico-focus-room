@@ -62,9 +62,12 @@ internal class FocusSession private constructor(
     companion object {
         const val MAX_MARKER_LENGTH = 40
 
-        fun isValidMarker(input: String) =
-            input.isNotBlank() && input.codePointCount(0, input.length) <= MAX_MARKER_LENGTH &&
+        fun isValidMarker(input: String): Boolean {
+            // Reject line breaks in the original paste, even if trim() would hide them.
+            val text = input.trim()
+            return text.isNotEmpty() && text.codePointCount(0, text.length) <= MAX_MARKER_LENGTH &&
                 input.none { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+        }
 
         fun restore(saved: Any, nowMillis: Long): FocusSession? {
             // Earlier versions saved only the three timer values.

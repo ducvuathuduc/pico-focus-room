@@ -210,6 +210,17 @@ class FocusSessionTest {
     }
 
     @Test
+    fun pastedPaddingDoesNotCountAgainstTheSavedMarkerLimit() {
+        val exact = "📖".repeat(40)
+        val draft = "  $exact  "
+        val session = FocusSession().act(SessionAction.START, 0)
+        assertTrue(MarkerEdit(session, draft).valid)
+        assertEquals(exact, session.saveMarker(draft, 1_000).marker)
+        assertSame(session, session.saveMarker("  ${exact}x  ", 1_000))
+        assertSame(session, session.saveMarker("\n$exact", 1_000))
+    }
+
+    @Test
     fun invalidMarkersCannotPauseOrOverwriteAnExistingMark() {
         val marked = FocusSession().markAndPause("p. 7", 0)
         assertEquals(SessionAction.START, marked.actionAt(0))
