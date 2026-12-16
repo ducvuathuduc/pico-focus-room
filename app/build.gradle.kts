@@ -39,5 +39,4 @@ dependencies {
     implementation(libs.spatial.ui.foundation)
     implementation(libs.spatial.ui.design)
     implementation(libs.spatial.ui.platform)
-    debugImplementation(libs.spatial.ui.tooling)
 }

@@ -3,7 +3,6 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven { url = uri("https://artifact.bytedance.com/repository/pico_sdk") }
     }
 }
 dependencyResolutionManagement {
@@ -11,7 +10,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://artifact.bytedance.com/repository/pico_sdk") }
+        maven {
+            url = uri("https://artifact.bytedance.com/repository/Volcengine")
+            content { includeGroupAndSubgroups("com.pico.spatial") }
+        }
     }
 }
 rootProject.name = "PicoFocusRoom"

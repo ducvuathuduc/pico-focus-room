@@ -1,6 +1,6 @@
 package com.ducvuathuduc.picofocusroom.app
 
-import com.pico.spatial.ui.platform.SpatialLaunchActivity
+import com.pico.spatial.ui.platform.stub.SpatialLaunchActivity
 
 class LaunchActivity : SpatialLaunchActivity()
 

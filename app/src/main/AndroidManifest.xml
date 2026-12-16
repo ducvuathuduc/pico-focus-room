@@ -13,11 +13,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="pico.spatial.windowcontainer.isMain" android:value="true" />
-            <meta-data android:name="pico.spatial.windowcontainer.defaultWidth" android:value="1280" />
-            <meta-data android:name="pico.spatial.windowcontainer.defaultHeight" android:value="720" />
-            <meta-data android:name="pico.spatial.windowcontainer.minWidth" android:value="640" />
-            <meta-data android:name="pico.spatial.windowcontainer.minHeight" android:value="360" />
+            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="Default" />
+            <meta-data android:name="pico.spatial.windowcontainer.style" android:value="1" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1280x720" />
+            <meta-data android:name="pico.spatial.windowcontainer.resizetype" android:value="1" />
         </activity>
     </application>
 </manifest>

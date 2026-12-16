@@ -7,10 +7,9 @@ spatialBom = "6.3.4"
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 spatial-bom = { group = "com.pico.spatial", name = "bom", version.ref = "spatialBom" }
-spatial-ui-foundation = { group = "com.pico.spatial", name = "ui-foundation" }
-spatial-ui-design = { group = "com.pico.spatial", name = "ui-design" }
-spatial-ui-platform = { group = "com.pico.spatial", name = "ui-platform" }
-spatial-ui-tooling = { group = "com.pico.spatial", name = "ui-tooling" }
+spatial-ui-foundation = { group = "com.pico.spatial.ui", name = "foundation" }
+spatial-ui-design = { group = "com.pico.spatial.ui", name = "design" }
+spatial-ui-platform = { group = "com.pico.spatial.ui", name = "platform" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
