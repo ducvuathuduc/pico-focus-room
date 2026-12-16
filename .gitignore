@@ -1,0 +1,10 @@
+# Gradle and Android build outputs
+/.gradle/
+/.kotlin/
+/build/
+/app/build/
+
+# Local SDK path and Android Studio settings
+/local.properties
+/.idea/
+*.iml
