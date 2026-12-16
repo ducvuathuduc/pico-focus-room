@@ -9,6 +9,36 @@ import org.junit.Test
 
 class FocusSessionTest {
     @Test
+    fun aResumeCanOnlyRunOnceEvenIfTheSameCueIsPausedAgain() {
+        val paused = FocusSession(10).act(SessionAction.START, 0).markAndPause("p. 12", 2_375)
+        val resumed = paused.act(SessionAction.RESUME, 30_000, displayed = paused)
+        assertTrue(resumed.frameAt(30_000).isRunning)
+        assertSame(resumed, resumed.act(SessionAction.RESUME, 30_500, displayed = paused))
+        val secondPause = resumed.act(SessionAction.PAUSE, 31_625)
+        assertEquals(6_000L, secondPause.frameAt(60_000).remainingMillis)
+        assertSame(secondPause, secondPause.act(SessionAction.RESUME, 60_000, displayed = paused))
+        assertFalse(secondPause.frameAt(61_000).isRunning)
+    }
+
+    @Test
+    fun aQueuedResumeCannotFollowAClearedReplacedOrRestoredMarker() {
+        val paused = FocusSession(10).act(SessionAction.START, 0).markAndPause("p. 12", 1_125)
+        val restored = checkNotNull(FocusSession.restore(paused.saveAt(2_000), 30_000))
+        for (current in listOf(
+            paused.clearMarker(),
+            paused.markAndPause("p. 13", 2_000),
+            paused.markAndPause("p. 12", 2_000),
+            restored,
+        )) {
+            assertSame(current, current.act(SessionAction.RESUME, 35_000, displayed = paused))
+            assertEquals(paused.frameAt(2_000), current.frameAt(35_000))
+        }
+        val fresh = restored.act(SessionAction.RESUME, 36_000, displayed = restored)
+        assertEquals("p. 12", fresh.marker)
+        assertEquals(7_875L, fresh.frameAt(37_000).remainingMillis)
+    }
+
+    @Test
     fun currentEditPausesAtSubmissionAndCanReplaceAMarkerWhilePaused() {
         val running = FocusSession(10).act(SessionAction.START, 500)
         val edit = MarkerEdit(running, "  p. 5  ")

@@ -25,9 +25,9 @@ internal class FocusSession private constructor(
         }
     }
 
-    fun act(action: SessionAction, nowMillis: Long): FocusSession {
-        // A delayed tap must never switch to a different action at the deadline.
-        if (action != actionAt(nowMillis)) return this
+    fun act(action: SessionAction, nowMillis: Long, displayed: FocusSession = this): FocusSession {
+        // The same label can return after a new pause or a change of marker.
+        if (this !== displayed || action != actionAt(nowMillis)) return this
         return when (action) {
             SessionAction.PAUSE -> FocusSession(timer.pause(nowMillis), marker, true)
             SessionAction.RESTART -> FocusSession(timer.start(nowMillis), "", true)

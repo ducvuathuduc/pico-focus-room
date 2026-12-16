@@ -57,8 +57,9 @@ fun FocusRoom(modifier: Modifier = Modifier) {
     var frameTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var draft by remember { mutableStateOf("") }
     val focus = LocalFocusManager.current
-    val frame = session.frameAt(frameTime)
-    val action = session.actionAt(frameTime)
+    val displayed = session
+    val frame = displayed.frameAt(frameTime)
+    val action = displayed.actionAt(frameTime)
 
     LaunchedEffect(frame.isRunning) {
         while (session.frameAt(frameTime).isRunning) {
@@ -87,7 +88,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(onClick = {
                     val now = SystemClock.elapsedRealtime()
-                    val updated = session.act(action, now)
+                    val updated = session.act(action, now, displayed)
                     if (updated !== session) {
                         session = updated
                         if (action == SessionAction.RESTART) draft = ""
