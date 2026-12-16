@@ -3,10 +3,18 @@
 A calm focus timer room for PICO headsets, built with the **PICO Spatial SDK (Kotlin, PICO OS 6)** for the PICO Space Program. Ported from an earlier WebXR prototype after the team confirmed web apps are not an eligible competition track.
 
 ## What it does
-- Spatial window built with `DefaultWindowContainer`, `PicoTheme`, and PICO Spatial UI `Text`/`Button` components (`com.pico.spatial.ui.design`).
+- Spatial window built with `DefaultWindowContainer`, `PicoTheme`, and PICO Spatial UI `Text`, `Button` and `TextField` components (`com.pico.spatial.ui.design`).
 - Breathing ring (4 seconds in, 4 seconds out) drawn around the timer.
 - 25-minute focus timer with start/pause, reset, and a session-complete state. The countdown and breathing cue share a monotonic clock, so delayed UI updates do not extend a session.
 - Timer state is pure Kotlin in `FocusTimer.kt`, so it is easy to unit test.
+
+## Return Rail
+
+When you stop reading, type a short cue such as **p. 12, line 3** in the side panel. Tap **Mark & pause**. The timer pauses at that moment. When you return, find the place yourself and tap **Resume** once to continue the same session. You can also use **Pause** and **Resume** without a marker.
+
+- Enter one line of up to 40 characters. While paused, **Save mark** replaces the previous cue without moving the timer. **Clear** removes the saved cue and leaves the timer alone.
+- The cue is visible in Focus Room. Only text you enter supplies the location. Focus Room has no access to another app’s page or scroll position.
+- The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** and **Start again** clear both.
 
 ## Track
 - Track A: Android / Kotlin with the PICO Spatial SDK (`com.pico.spatial` BOM 6.3.4).
@@ -27,9 +35,10 @@ For a separate JVM-only check, install Kotlin 2.0.0 and run `bash scripts/check-
 ## Try it on the PICO emulator
 1. Start a fresh [official PICO emulator](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/) from Android Studio. Use the PICO OS 6.3 series and check the device ID with `adb devices`.
 2. Run `adb -s SERIAL install app/build/outputs/apk/debug/app-debug.apk`, replacing `SERIAL` with the emulator ID. Open **Pico Focus Room** from its launcher.
-3. Expect **25:00**. Tap **Start**, switch away briefly while keeping the window open, then return. The timer should include that time. Pause for several seconds and confirm the display stays fixed. Resume and use **Reset** to return to **25:00** paused.
-4. Resize while running, then while paused. Check the time, both buttons and the entire ring after each change. Leave the window in the background until the session ends. On return, expect **00:00**, a completion message and **Start again**.
+3. Expect **25:00**. Tap **Start**, switch away briefly while keeping the window open, then return. The timer should include that time. Pause for several seconds and confirm the display stays fixed. Tap **Resume** and use **Reset** to return to **25:00** paused.
+4. Resize while running, then while paused. Check the time, all controls, keyboard and entire ring after each change. Leave the window in the background until the session ends. On return, expect **00:00**, a completion message and **Start again**.
 5. If the host supports recreating the window with saved state, repeat this check across recreation. Test closing and reopening separately. Record whether the host restored the session or started a fresh one.
+6. Start again and enter **p. 12**. Confirm time is still running before **Mark & pause**. Switch away, return and check the saved cue and paused label. Replace it with **p. 17**, tap **Resume** once, then **Clear**. Confirm the timer keeps running.
 
 ## Timing and lifecycle
 The timer samples Android's `elapsedRealtime()`, including sleep, while a session is running. The UI waits 100 ms and then samples the clock on a display frame. A delayed frame catches up on the next sample. Paused time is excluded.

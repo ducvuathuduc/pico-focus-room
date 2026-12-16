@@ -8,7 +8,7 @@ Pico Focus Room started as a small WebXR prototype. When I checked the PICO Spac
 
 ## One session in a spatial window
 
-The timer initializes at `25:00` and stays paused until you press Start. Start and Pause share a button. Reset returns the timer to `25:00` paused. At zero, the interface shows “Session complete. Take a breath.” and offers **Start again**.
+The timer initializes at `25:00` and stays paused until you press Start. The primary button changes from **Start** to **Pause** to **Resume**. The [Return Rail](README.md#return-rail) lets you save a typed cue and pause with one tap. Reset clears the cue and returns the timer to `25:00` paused. At zero, the interface shows “Session complete. Take a breath.” and offers **Start again**.
 
 ## How the window starts
 

@@ -1,0 +1,107 @@
+package com.ducvuathuduc.picofocusroom
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FocusSessionTest {
+    @Test
+    fun markingPausesAtTheTapAndOneResumeExcludesTheWholeBreak() {
+        val running = FocusSession(300).act(SessionAction.START, 1_000)
+        val marked = running.markAndPause("  p. 12, line 3  ", 3_234)
+        assertEquals("p. 12, line 3", marked.marker)
+        assertEquals(297_766L, marked.frameAt(61_000).remainingMillis)
+        assertEquals(SessionAction.RESUME, marked.actionAt(61_000))
+        val resumed = marked.act(SessionAction.RESUME, 61_000)
+        assertEquals(marked.marker, resumed.marker)
+        assertTrue(resumed.frameAt(61_000).isRunning)
+        assertEquals(1L, resumed.frameAt(358_765).remainingMillis)
+        assertTrue(resumed.frameAt(358_766).isFinished)
+    }
+
+    @Test
+    fun pausedAndRunningCuesSurviveWindowRecreation() {
+        val marked = FocusSession(30).act(SessionAction.START, 0).markAndPause("§ 2", 1_500)
+        val restored = checkNotNull(FocusSession.restore(marked.saveAt(2_000), 100_000))
+        assertEquals("§ 2", restored.marker)
+        assertEquals(marked.frameAt(1_500), restored.frameAt(100_000))
+        val resumed = restored.act(SessionAction.RESUME, 101_000)
+        val live = checkNotNull(FocusSession.restore(resumed.saveAt(102_000), 103_500))
+        assertEquals("§ 2", live.marker)
+        assertEquals(26_000L, live.frameAt(103_500).remainingMillis)
+        assertEquals(SessionAction.PAUSE, live.actionAt(103_500))
+    }
+
+    @Test
+    fun aPlainPauseCanResumeWithoutAReadingMarkerEvenAtZeroElapsedTime() {
+        val paused = FocusSession().act(SessionAction.START, 0).act(SessionAction.PAUSE, 0)
+        val saved = checkNotNull(FocusSession.restore(paused.saveAt(1_000), 5_000))
+        assertEquals("", saved.marker)
+        assertEquals(SessionAction.RESUME, saved.actionAt(5_000))
+        val resumed = saved.act(SessionAction.RESUME, 5_000)
+        assertEquals("24:59", resumed.frameAt(6_000).label)
+        assertSame(resumed, resumed.act(SessionAction.RESUME, 6_500))
+    }
+
+    @Test
+    fun replacementAndClearLeaveTheTimerAndRingUntouched() {
+        val first = FocusSession(40).act(SessionAction.START, 0).markAndPause("Top", 4_123)
+        val changed = first.markAndPause("Middle", 50_000)
+        assertEquals("Middle", changed.marker)
+        assertEquals(first.frameAt(4_123), changed.frameAt(50_000))
+        val cleared = changed.clearMarker()
+        assertEquals("", cleared.marker)
+        assertEquals(changed.frameAt(50_000), cleared.frameAt(60_000))
+        val running = changed.act(SessionAction.RESUME, 51_000)
+        val unmarked = running.clearMarker()
+        assertEquals(running.frameAt(52_500), unmarked.frameAt(52_500))
+        assertTrue(unmarked.frameAt(52_500).isRunning)
+    }
+
+    @Test
+    fun invalidMarkersCannotPauseOrOverwriteAnExistingMark() {
+        val marked = FocusSession().markAndPause("p. 7", 0)
+        assertEquals(SessionAction.START, marked.actionAt(0))
+        val running = marked.act(SessionAction.START, 500)
+        for (raw in listOf("", "   ", "a\nb", "line\u0000two", "x".repeat(41))) {
+            assertSame(running, running.markAndPause(raw, 1_500))
+        }
+        assertEquals("p. 7", running.marker)
+        assertTrue(running.frameAt(1_500).isRunning)
+        assertEquals("📖".repeat(40), running.markAndPause("📖".repeat(40), 1_500).marker)
+    }
+
+    @Test
+    fun resetAndExplicitRestartClearOldMarksAndLateEventsNeverRestart() {
+        val running = FocusSession(10).markAndPause("End", 0).act(SessionAction.START, 0)
+        val reset = running.reset()
+        assertEquals("", reset.marker)
+        assertEquals("00:10", reset.frameAt(1_000).label)
+        assertFalse(reset.frameAt(1_000).isRunning)
+        assertSame(running, running.markAndPause("Too late", 10_000))
+        assertSame(running, running.act(SessionAction.PAUSE, 10_001))
+        assertSame(running, running.act(SessionAction.RESUME, 10_001))
+        assertTrue(running.frameAt(10_001).isFinished)
+        val fresh = running.act(SessionAction.RESTART, 11_000)
+        assertEquals("", fresh.marker)
+        assertEquals("00:10", fresh.frameAt(11_000).label)
+        assertTrue(fresh.frameAt(11_000).isRunning)
+    }
+
+    @Test
+    fun earlierTimerOnlyPayloadAndUnreadableMarkerNeverDiscardValidTime() {
+        val old = FocusTimerState(10).start(500).pause(1_250).saveAt(1_600)
+        val restored = checkNotNull(FocusSession.restore(old, 10_000))
+        assertEquals(SessionAction.RESUME, restored.actionAt(10_000))
+        assertEquals(9_250L, restored.frameAt(10_000).remainingMillis)
+        assertEquals("", restored.marker)
+        val malformed = checkNotNull(FocusSession.restore(listOf(old, "a\nb", true), 10_000))
+        assertEquals("", malformed.marker)
+        assertEquals(restored.frameAt(10_000), malformed.frameAt(10_000))
+        assertNull(FocusSession.restore(emptyList<Any>(), 0))
+        assertNull(FocusSession.restore("bad", 0))
+    }
+}

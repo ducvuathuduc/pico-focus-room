@@ -1,0 +1,67 @@
+package com.ducvuathuduc.picofocusroom
+
+internal enum class SessionAction(val label: String) {
+    START("Start"), PAUSE("Pause"), RESUME("Resume"), RESTART("Start again"),
+}
+
+/** A marker belongs to one session. Draft text stays in the editor until explicitly saved. */
+internal class FocusSession private constructor(
+    private val timer: FocusTimerState,
+    val marker: String,
+    private val started: Boolean,
+) {
+    constructor(totalSeconds: Int = FocusTimerState.DEFAULT_SECONDS) :
+        this(FocusTimerState(totalSeconds), "", false)
+
+    fun frameAt(nowMillis: Long) = timer.frameAt(nowMillis)
+
+    fun actionAt(nowMillis: Long): SessionAction {
+        val frame = frameAt(nowMillis)
+        return when {
+            frame.isFinished -> SessionAction.RESTART
+            frame.isRunning -> SessionAction.PAUSE
+            started -> SessionAction.RESUME
+            else -> SessionAction.START
+        }
+    }
+
+    fun act(action: SessionAction, nowMillis: Long): FocusSession {
+        // A delayed tap must never switch to a different action at the deadline.
+        if (action != actionAt(nowMillis)) return this
+        return when (action) {
+            SessionAction.PAUSE -> FocusSession(timer.pause(nowMillis), marker, true)
+            SessionAction.RESTART -> FocusSession(timer.start(nowMillis), "", true)
+            SessionAction.START, SessionAction.RESUME -> FocusSession(timer.start(nowMillis), marker, true)
+        }
+    }
+
+    fun markAndPause(input: String, nowMillis: Long): FocusSession {
+        if (!isValidMarker(input) || frameAt(nowMillis).isFinished) return this
+        return FocusSession(timer.pause(nowMillis), input.trim(), started)
+    }
+
+    fun clearMarker() = FocusSession(timer, "", started)
+    fun reset() = FocusSession(timer.reset(), "", false)
+
+    fun saveAt(nowMillis: Long) = arrayListOf<Any>(timer.saveAt(nowMillis), marker, started)
+
+    companion object {
+        const val MAX_MARKER_LENGTH = 40
+
+        fun isValidMarker(input: String) =
+            input.isNotBlank() && input.codePointCount(0, input.length) <= MAX_MARKER_LENGTH &&
+                input.none { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+
+        fun restore(saved: Any, nowMillis: Long): FocusSession? {
+            // Earlier versions saved only the three timer values.
+            val fields = saved as? List<*>
+            val snapshot = saved as? LongArray ?: (fields?.firstOrNull() as? LongArray) ?: return null
+            val timer = FocusTimerState.restore(snapshot, nowMillis) ?: return null
+            val text = (fields?.getOrNull(1) as? String).orEmpty()
+            val marker = if (isValidMarker(text)) text.trim() else ""
+            val frame = timer.frameAt(nowMillis)
+            val started = frame.isRunning || frame.elapsedMillis > 0L || fields?.getOrNull(2) == true
+            return FocusSession(timer, marker, started)
+        }
+    }
+}
