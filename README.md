@@ -43,6 +43,12 @@ For a separate JVM-only check, install Kotlin 2.0.0 and run `bash scripts/check-
 6. Start again and enter **p. 12**. Confirm time is still running before **Mark & pause**. Switch away, return and check the saved cue and paused label. Replace it with **p. 17**, tap **Resume** once, then **Clear**. Confirm the timer keeps running.
 7. Check that **Page or line** stays visible as you type. Try **Done** with spaces, a valid cue and a replacement while paused. Confirm only a valid cue saves. Test the accessible label and validation message with a screen reader. Let the session end with a draft in the field and check that the draft remains visible without replacing the saved cue.
 
+## Check the room at different sizes
+
+The window requests at least 900 × 640 dp. At content widths below 736 dp after padding, Return Rail moves under the timer. Scroll vertically when the controls need more height. The timer comes first in either arrangement.
+
+To test, save a long cue, resume and enter a 41-character draft. With the validation message visible, check that you can reach **Pause**, **Reset**, the editor, the disabled **Mark & pause** and **Clear**. Correct the draft. Check focus in that order and confirm that **Mark & pause** now saves. Repeat with enlarged text and the keyboard open. Verify on the PICO emulator which window sizes and text scales it actually supports.
+
 ## Timing and lifecycle
 The timer samples Android's `elapsedRealtime()`, including sleep, while a session is running. The UI waits 100 ms and then samples the clock on a display frame. A delayed frame catches up on the next sample. Paused time is excluded.
 

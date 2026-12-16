@@ -4,15 +4,21 @@ import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,20 +68,16 @@ fun FocusRoom(modifier: Modifier = Modifier) {
         }
     }
 
-    Row(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    RoomPanels(modifier, timer = { panel ->
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = panel,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text("Pico Focus Room")
             Text(if (frame.isFinished) "Session complete. Take a breath." else "Breathe in, breathe out. Focus.")
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(32.dp)) {
-                Canvas(Modifier.size(320.dp)) {
+                Canvas(Modifier.widthIn(max = 320.dp).aspectRatio(1f)) {
                     val radius = size.minDimension / 2f * breathingScale(frame.elapsedMillis / 1_000f)
                     drawCircle(color = Color(0xFF334155), radius = size.minDimension / 2f, center = Offset(size.width / 2, size.height / 2), style = Stroke(width = 10f))
                     drawCircle(color = Color(0xFF38BDF8), radius = radius, center = Offset(size.width / 2, size.height / 2), style = Stroke(width = 14f))
@@ -100,9 +102,10 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                 }) { Text("Reset") }
             }
         }
-
+    }) { panel ->
         val edit = remember(session, draft) { MarkerEdit(session, draft) }
         ReturnRail(
+            modifier = panel,
             edit = edit,
             action = action,
             onEdit = { draft = it },
@@ -121,8 +124,36 @@ fun FocusRoom(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoomPanels(
+    modifier: Modifier,
+    timer: @Composable (Modifier) -> Unit,
+    rail: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val gap = 24.dp
+        val railWidth = 328.dp
+        // Reserve the 320 dp ring and its 32 dp padding on each side before sharing a row.
+        val available = maxWidth - railWidth - gap
+        val timerWidth = if (available >= 384.dp) available else maxWidth
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            timer(Modifier.width(timerWidth).align(Alignment.CenterVertically))
+            rail(Modifier.width(railWidth).align(Alignment.CenterVertically))
+        }
+    }
+}
+
 @Composable
 private fun ReturnRail(
+    modifier: Modifier,
     edit: MarkerEdit,
     action: SessionAction,
     onEdit: (String) -> Unit,
@@ -132,7 +163,7 @@ private fun ReturnRail(
     val finished = action == SessionAction.RESTART
     if (finished && edit.marker.isEmpty() && edit.draft.isEmpty()) return
     Column(
-        modifier = Modifier.width(328.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Return Rail")
