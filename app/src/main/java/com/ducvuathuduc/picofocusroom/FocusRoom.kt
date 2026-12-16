@@ -120,7 +120,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                 }
                 frameTime = now
             },
-            onClear = { session = session.clearMarker() },
+            onClear = { session = session.clearMarker(displayed) },
         )
     }
 }

@@ -9,6 +9,19 @@ import org.junit.Test
 
 class FocusSessionTest {
     @Test
+    fun queuedClearCannotRemoveAReplacementOrRestartTheTimer() {
+        val running = FocusSession(10).act(SessionAction.START, 500)
+        val displayed = running.saveMarker("p. 12", 1_000)
+        val replacement = displayed.saveMarker("p. 12", 1_500)
+
+        assertSame(replacement, replacement.clearMarker(displayed))
+        val cleared = replacement.clearMarker(replacement)
+        assertEquals("", cleared.marker)
+        assertEquals(running.frameAt(2_000), cleared.frameAt(2_000))
+        assertSame(cleared, cleared.clearMarker(replacement))
+    }
+
+    @Test
     fun saveOnlyReplacesTheCueWithoutMovingTheRunningOrPausedClock() {
         val running = FocusSession(10).act(SessionAction.START, 500)
         val edit = MarkerEdit(running, "  p. 12   line 5  ")
