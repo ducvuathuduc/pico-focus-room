@@ -224,7 +224,7 @@ private fun ReturnRail(
             }
         }
         if (edit.marker.isNotEmpty()) {
-            Button(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text("Clear") }
+            Button(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text("Clear saved mark") }
         }
     }
 }

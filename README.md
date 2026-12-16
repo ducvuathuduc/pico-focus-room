@@ -14,7 +14,7 @@ When you stop reading, type a short cue such as **p. 12, line 3** in the side pa
 
 - Type in **Page or line**. On keyboards that send **Done**, it activates **Mark & pause** while running and **Save mark** while idle or paused. An invalid cue leaves the timer and previous mark alone.
 - If time runs out while editing, the draft stays visible as unsaved until you reset, start again or leave the composition. A delayed save cannot pause a resumed session or submit a newer draft.
-- Enter one line of up to 40 characters. **Save mark** saves or replaces the cue and keeps the timer running, paused or idle. Spaces at each end are trimmed. **Clear** removes the saved cue and leaves the timer alone.
+- Enter one line of up to 40 characters. **Save mark** saves or replaces the cue and keeps the timer running, paused or idle. Spaces at each end are trimmed. **Clear saved mark** removes the saved cue and leaves the timer alone.
 - The cue is visible in Focus Room. Only text you enter supplies the location. Focus Room has no access to another app’s page or scroll position.
 - The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** and **Start again** clear both.
 
@@ -40,14 +40,14 @@ For a separate JVM-only check, install Kotlin 2.0.0 and run `bash scripts/check-
 3. Expect **25:00**. Tap **Start**, switch away briefly while keeping the window open, then return. The timer should include that time. Pause for several seconds and confirm the display stays fixed. Tap **Resume** and use **Reset** to return to **25:00** paused.
 4. Resize while running, then while paused. Check the time, all controls, keyboard and entire ring after each change. Leave the window in the background until the session ends. On return, expect **00:00**, a completion message and **Start again**.
 5. If the host supports recreating the window with saved state, repeat this check across recreation. Test closing and reopening separately. Record whether the host restored the session or started a fresh one.
-6. Start again and enter **p. 12**. Confirm time is still running before **Mark & pause**. Switch away, return and check the saved cue and paused label. Replace it with **p. 17** and tap **Resume** once. Enter **p. 18** and tap **Save mark**. Confirm the cue changes while time continues to count down. Tap **Clear** and check that time still advances.
+6. Start again and enter **p. 12**. Confirm time is still running before **Mark & pause**. Switch away, return and check the saved cue and paused label. Replace it with **p. 17** and tap **Resume** once. Enter **p. 18** and tap **Save mark**. Confirm the cue changes while time continues to count down. Tap **Clear saved mark** and check that time still advances.
 7. Check that **Page or line** stays visible as you type. Try **Done** with spaces, a valid cue and a replacement while paused. Confirm only a valid cue saves. Test the accessible label and validation message with a screen reader. Let the session end with a draft in the field and check that the draft remains visible without replacing the saved cue.
 
 ## Check the room at different sizes
 
 The window requests at least 900 × 640 dp. At content widths below 736 dp after padding, Return Rail moves under the timer. Scroll vertically when the controls need more height. The timer comes first in either arrangement.
 
-To test, save a long cue, resume and enter a 41-character draft. With the validation message visible, check that you can reach **Pause**, **Reset**, the editor, the disabled **Mark & pause** and **Save mark** buttons, then **Clear**. Correct the draft. Check focus in that order and confirm that **Mark & pause** now saves. Repeat with enlarged text and the keyboard open. Verify on the PICO emulator which window sizes and text scales it actually supports.
+To test, save a long cue, resume and enter a 41-character draft. With the validation message visible, check that you can reach **Pause**, **Reset**, the editor, the disabled **Mark & pause** and **Save mark** buttons, then **Clear saved mark**. Correct the draft. Check focus in that order and confirm that **Mark & pause** now saves. Repeat with enlarged text and the keyboard open. Verify on the PICO emulator which window sizes and text scales it actually supports.
 
 ## Timing and lifecycle
 The timer samples Android's `elapsedRealtime()`, including sleep, while a session is running. The UI waits 100 ms and then samples the clock on a display frame. A delayed frame catches up on the next sample. Paused time is excluded.
