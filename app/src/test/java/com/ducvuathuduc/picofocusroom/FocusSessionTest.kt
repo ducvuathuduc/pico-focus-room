@@ -169,6 +169,21 @@ class FocusSessionTest {
     }
 
     @Test
+    fun reopeningAndResumingCannotPromoteAnInterruptedDraft() {
+        val saved = FocusSession(30).act(SessionAction.START, 0).markAndPause("Middle", 1_500)
+        val abandoned = MarkerEdit(saved, "Bottom")
+        assertTrue(abandoned.valid)
+
+        val reopened = checkNotNull(FocusSession.restore(saved.saveAt(2_000), 100_000))
+        assertSame(reopened, abandoned.saveIfCurrent(reopened, abandoned.draft, 100_500, MarkerAction.SAVE))
+        assertEquals("Middle", reopened.marker)
+        assertEquals(28_500L, reopened.frameAt(101_000).remainingMillis)
+        val resumed = reopened.act(SessionAction.RESUME, 101_000)
+        assertEquals("Middle", resumed.marker)
+        assertEquals(27_500L, resumed.frameAt(102_000).remainingMillis)
+    }
+
+    @Test
     fun aPlainPauseCanResumeWithoutAReadingMarkerEvenAtZeroElapsedTime() {
         val paused = FocusSession().act(SessionAction.START, 0).act(SessionAction.PAUSE, 0)
         val saved = checkNotNull(FocusSession.restore(paused.saveAt(1_000), 5_000))
