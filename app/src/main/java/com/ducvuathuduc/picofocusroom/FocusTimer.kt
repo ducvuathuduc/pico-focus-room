@@ -1,26 +1,66 @@
 package com.ducvuathuduc.picofocusroom
 
-/** Pure timer state for the 25-minute focus session, ported from the WebXR prototype. */
-data class FocusTimerState(
-    val totalSeconds: Int = DEFAULT_SECONDS,
-    val remainingSeconds: Int = DEFAULT_SECONDS,
-    val isRunning: Boolean = false,
+private const val MILLIS_PER_SECOND = 1_000L
+
+/** Immutable timer state. All timestamps must come from the same monotonic clock. */
+internal class FocusTimerState private constructor(
+    private val totalSeconds: Int,
+    private val remainingAtStartMillis: Long,
+    private val runningSinceMillis: Long?,
 ) {
-    val isFinished: Boolean get() = remainingSeconds == 0
-    val progress: Float get() = if (totalSeconds == 0) 1f else 1f - remainingSeconds.toFloat() / totalSeconds
-    val label: String get() = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+    constructor(totalSeconds: Int = DEFAULT_SECONDS) :
+        this(totalSeconds, totalSeconds * MILLIS_PER_SECOND, null)
 
-    fun toggle(): FocusTimerState =
-        if (isFinished) copy(remainingSeconds = totalSeconds, isRunning = true)
-        else copy(isRunning = !isRunning)
+    init {
+        require(totalSeconds > 0)
+    }
 
-    fun tick(): FocusTimerState =
-        if (!isRunning || isFinished) this
-        else copy(remainingSeconds = remainingSeconds - 1, isRunning = remainingSeconds > 1)
+    private val durationMillis: Long get() = totalSeconds * MILLIS_PER_SECOND
 
-    fun reset(): FocusTimerState = FocusTimerState(totalSeconds = totalSeconds)
+    fun frameAt(nowMillis: Long): FocusTimerFrame {
+        val remainingMillis = remainingAt(nowMillis)
+        return FocusTimerFrame(
+            remainingMillis = remainingMillis,
+            elapsedMillis = durationMillis - remainingMillis,
+            isRunning = runningSinceMillis != null && remainingMillis > 0,
+        )
+    }
+
+    fun start(nowMillis: Long): FocusTimerState {
+        val remainingMillis = remainingAt(nowMillis)
+        return when {
+            remainingMillis == 0L -> FocusTimerState(totalSeconds, durationMillis, nowMillis)
+            runningSinceMillis != null -> this
+            else -> FocusTimerState(totalSeconds, remainingMillis, nowMillis)
+        }
+    }
+
+    fun pause(nowMillis: Long): FocusTimerState =
+        if (runningSinceMillis == null) this
+        else FocusTimerState(totalSeconds, remainingAt(nowMillis), null)
+
+    fun reset(): FocusTimerState = FocusTimerState(totalSeconds)
+
+    private fun remainingAt(nowMillis: Long): Long {
+        val started = runningSinceMillis ?: return remainingAtStartMillis
+        val elapsed = (nowMillis - started).coerceAtLeast(0L)
+        return (remainingAtStartMillis - elapsed).coerceAtLeast(0L)
+    }
 
     companion object { const val DEFAULT_SECONDS = 25 * 60 }
+}
+
+internal data class FocusTimerFrame(
+    val remainingMillis: Long,
+    val elapsedMillis: Long,
+    val isRunning: Boolean,
+) {
+    val isFinished: Boolean get() = remainingMillis == 0L
+    val progress: Float
+        get() = if (isFinished) 1f else elapsedMillis.toFloat() / (elapsedMillis + remainingMillis)
+    private val remainingSeconds: Long
+        get() = (remainingMillis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
+    val label: String get() = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
 }
 
 /** Breathing-ring cue: 4s in, 4s out, matching the original room. */

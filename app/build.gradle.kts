@@ -39,4 +39,5 @@ dependencies {
     implementation(libs.spatial.ui.foundation)
     implementation(libs.spatial.ui.design)
     implementation(libs.spatial.ui.platform)
+    testImplementation(libs.junit)
 }
