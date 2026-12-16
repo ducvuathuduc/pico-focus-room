@@ -41,13 +41,37 @@ internal class FocusTimerState private constructor(
 
     fun reset(): FocusTimerState = FocusTimerState(totalSeconds)
 
+    /** Saved-state payload: duration, exact remainder, and a running clock sample or PAUSED. */
+    fun saveAt(nowMillis: Long): LongArray {
+        val frame = frameAt(nowMillis)
+        return longArrayOf(
+            totalSeconds.toLong(),
+            frame.remainingMillis,
+            if (frame.isRunning) nowMillis else PAUSED,
+        )
+    }
+
     private fun remainingAt(nowMillis: Long): Long {
         val started = runningSinceMillis ?: return remainingAtStartMillis
         val elapsed = (nowMillis - started).coerceAtLeast(0L)
         return (remainingAtStartMillis - elapsed).coerceAtLeast(0L)
     }
 
-    companion object { const val DEFAULT_SECONDS = 25 * 60 }
+    companion object {
+        const val DEFAULT_SECONDS = 25 * 60
+        private const val PAUSED = -1L
+
+        fun restore(saved: LongArray, nowMillis: Long): FocusTimerState? {
+            if (saved.size != 3) return null
+            val (seconds, remaining, sampledAt) = saved
+            if (seconds !in 1L..Int.MAX_VALUE.toLong()) return null
+            if (remaining !in 0L..seconds * MILLIS_PER_SECOND || sampledAt < PAUSED) return null
+
+            // An earlier monotonic reading cannot measure the gap. Keep the saved time paused.
+            val since = sampledAt.takeIf { it in 0L..nowMillis && remaining > 0L }
+            return FocusTimerState(seconds.toInt(), remaining, since)
+        }
+    }
 }
 
 internal data class FocusTimerFrame(

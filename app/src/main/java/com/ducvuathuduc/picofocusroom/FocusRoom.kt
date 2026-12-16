@@ -15,7 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26,6 +29,11 @@ import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.Text
 import kotlinx.coroutines.delay
 
+private val FocusTimerSaver = Saver<FocusTimerState, LongArray>(
+    save = { it.saveAt(SystemClock.elapsedRealtime()) },
+    restore = { FocusTimerState.restore(it, SystemClock.elapsedRealtime()) },
+)
+
 /**
  * Pico Focus Room on the PICO Spatial SDK (Kotlin, PICO OS 6).
  * A calm spatial window with a breathing ring and a 25-minute focus timer
@@ -33,15 +41,15 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun FocusRoom(modifier: Modifier = Modifier) {
-    var timer by remember { mutableStateOf(FocusTimerState()) }
+    var timer by rememberSaveable(stateSaver = FocusTimerSaver) { mutableStateOf(FocusTimerState()) }
     var frameTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val frame = timer.frameAt(frameTime)
 
     LaunchedEffect(frame.isRunning) {
         while (timer.frameAt(frameTime).isRunning) {
             delay(100)
-            // Refresh cadence is not the countdown clock: a delayed frame must catch up.
-            frameTime = SystemClock.elapsedRealtime()
+            // Wait for a display frame when the host suspends rendering in the background.
+            withFrameNanos { frameTime = SystemClock.elapsedRealtime() }
         }
     }
 

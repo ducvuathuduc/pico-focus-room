@@ -37,7 +37,7 @@ The five-second pause moves the finish from 1,500,000 ms to 1,505,000 ms. The ga
 
 ## 2. Draw the timer and ring from the same frame
 
-[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) samples `SystemClock.elapsedRealtime()` on Start and Pause. While running, it requests another sample after a 100 ms delay. A late refresh catches up at the next sample.
+[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) samples `SystemClock.elapsedRealtime()` on Start and Pause. While running, it samples the next display frame after a 100 ms delay. A late refresh catches up at the next sample.
 
 The Compose canvas uses `breathingScale` to scale one circle's radius. The triangular wave grows from 0.85 to 1.15 over four active seconds and shrinks back over the next four. Pausing holds the ring at its current phase.
 

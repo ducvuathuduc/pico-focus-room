@@ -28,10 +28,13 @@ For a separate JVM-only check, install Kotlin 2.0.0 and run `bash scripts/check-
 1. Start a fresh [official PICO emulator](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/) from Android Studio. Use the PICO OS 6.3 series and check the device ID with `adb devices`.
 2. Run `adb -s SERIAL install app/build/outputs/apk/debug/app-debug.apk`, replacing `SERIAL` with the emulator ID. Open **Pico Focus Room** from its launcher.
 3. Expect **25:00**. Tap **Start**, switch away briefly while keeping the window open, then return. The timer should include that time. Pause for several seconds and confirm the display stays fixed. Resume and use **Reset** to return to **25:00** paused.
-4. Resize the window and check both buttons and the entire ring. Let a full session finish. Expect **00:00**, a completion message and **Start again**. Try closing and reopening separately.
+4. Resize while running, then while paused. Check the time, both buttons and the entire ring after each change. Leave the window in the background until the session ends. On return, expect **00:00**, a completion message and **Start again**.
+5. If the host supports recreating the window with saved state, repeat this check across recreation. Test closing and reopening separately. Record whether the host restored the session or started a fresh one.
 
 ## Timing and lifecycle
-The timer samples Android's `elapsedRealtime()`, including sleep, while a session is running. The UI refreshes roughly every 100 ms. A delayed frame catches up on the next sample. Paused time is excluded. State lives in the current composition. There is no restoration after that composition is discarded or the process dies.
+The timer samples Android's `elapsedRealtime()`, including sleep, while a session is running. The UI waits 100 ms and then samples the clock on a display frame. A delayed frame catches up on the next sample. Paused time is excluded.
+
+When the host saves and restores Compose state, the timer retains its duration, exact remaining milliseconds and a clock sample for a running session. Time spent away counts while running. Paused and finished sessions stay paused or finished. If the clock reads earlier than the saved sample, the timer keeps the saved remainder paused. A fresh window without restored state starts at **25:00**. The app does not persist a session to disk or schedule background notifications.
 
 The current entry point is `LaunchActivity` and the ring is drawn on a Compose canvas. Its scale ranges from 0.85 to 1.15 in an eight-second triangular cycle. See the [startup path](DEVLOG.md#how-the-window-starts) and [timer example](TUTORIAL.md#1-pass-time-into-the-timer).
 

@@ -14,11 +14,11 @@ The timer initializes at `25:00` and stays paused until you press Start. Start a
 
 The [manifest](app/src/main/AndroidManifest.xml) declares `LaunchActivity` as the launcher for the `Default` window. [LaunchActivity](app/src/main/java/com/ducvuathuduc/picofocusroom/app/LaunchActivity.kt) extends the SDK's `SpatialLaunchActivity`. In [SpatialApplication](app/src/main/java/com/ducvuathuduc/picofocusroom/app/SpatialApplication.kt), `onCreate()` calls `launch(::mainApp)`. [Main.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/Main.kt) places `FocusRoom` inside `DefaultWindowContainer` and `PicoTheme`.
 
-[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) draws two circles on a Compose `Canvas`. The blue ring follows the timer's elapsed time. While running, the UI samples `SystemClock.elapsedRealtime()` roughly every 100 ms. Delayed updates catch up, and [paused time is excluded](TUTORIAL.md). The timer lives in the current composition. Discarding it loses the session.
+[FocusRoom.kt](app/src/main/java/com/ducvuathuduc/picofocusroom/FocusRoom.kt) draws two circles on a Compose `Canvas`. The blue ring follows the timer's elapsed time. While running, the UI samples `SystemClock.elapsedRealtime()` roughly every 100 ms. Delayed updates catch up, and [paused time is excluded](TUTORIAL.md). The timer now uses Compose saved state. [Restoration depends on the host](README.md#timing-and-lifecycle).
 
 ## Build evidence and open checks
 
-The checkout at `133c8c5` failed to build. After fixes to the Android and PICO SDK configuration, launcher import and window registration, a clean local build produced a debug APK with the updated timer. All four Gradle JVM tests passed. Lint reported six warnings and no errors.
+The checkout at `133c8c5` failed to build. After fixes to the Android and PICO SDK configuration, launcher import and window registration, a clean local build produced a debug APK with the updated timer. That build preceded the saved-state change. Its four Gradle JVM tests passed and lint reported six warnings and no errors.
 
 Installation and launch on the official PICO emulator or a headset remain unverified. The next step is to follow the [build and emulator instructions](README.md#build-and-test), then check the ring, text and controls at the default and minimum window sizes.
 
