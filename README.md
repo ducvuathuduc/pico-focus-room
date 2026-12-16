@@ -35,6 +35,8 @@ The first build downloads the PICO 6.3.4 libraries from [PICO's documented Maven
 For a separate JVM-only check, install Kotlin 2.0.0 and run `bash scripts/check-focus-timer.sh`. This command exercises the timer without the Android SDK.
 
 ## Try it on the PICO emulator
+For a release candidate, use the [runtime evidence checklist](docs/pico-runtime-check.md) to tie the installed APK and recording to the same commit.
+
 1. Start a fresh [official PICO emulator](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/) from Android Studio. Use the PICO OS 6.3 series and check the device ID with `adb devices`.
 2. Run `adb -s SERIAL install app/build/outputs/apk/debug/app-debug.apk`, replacing `SERIAL` with the emulator ID. Open **Pico Focus Room** from its launcher.
 3. Expect **25:00**. Tap **Start**, switch away briefly while keeping the window open, then return. The timer should include that time. Pause for several seconds and confirm the display stays fixed. Tap **Resume** and use **Reset** to return to **25:00** paused.

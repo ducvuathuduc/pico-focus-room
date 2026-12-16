@@ -1,0 +1,21 @@
+# PICO OS 6 runtime check
+
+This is an acceptance protocol, not a test result. A local Kotlin or Compose test does not count as a PICO pass.
+
+## Build and bind the APK to its source
+
+From a clean checkout of the candidate commit, record `git rev-parse HEAD`, then follow the [build instructions](../README.md#build-and-test). Record the Gradle, JDK and SDK versions and the SHA-256 of the APK you install: `sha256sum app/build/outputs/apk/debug/app-debug.apk` on Linux, `shasum -a 256 app/build/outputs/apk/debug/app-debug.apk` on macOS, or `Get-FileHash app/build/outputs/apk/debug/app-debug.apk -Algorithm SHA256` in PowerShell. Do not use an APK from a different commit.
+
+## Official emulator walkthrough
+
+Use the [PICO Emulator for PICO OS 6](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/). Record the emulator and OS build shown by the tooling. Before testing Focus Room on a new host, verify the [official sample scene](https://picospaceprogram.com/setup/native-kotlin.md) visibly opens and responds. Select the emulator explicitly with `adb -s SERIAL` for install and diagnostics, replacing `SERIAL` with the identifier from `adb devices`. Use the emulator's spatial input for the steps below rather than assuming a raw screen-coordinate tap represents a spatial interaction.
+
+| Check | Action | Expected result |
+| --- | --- | --- |
+| Install and launch | Install the exact recorded APK, then open **Pico Focus Room**. Wait 60 seconds in the visible window. | App opens at **25:00** and remains usable; record any visible failure or fatal crash. |
+| Mark and pause | Start a session. Enter `p. 12, line 3` and activate **Mark & pause**. Note the displayed time. | The saved cue is visible and the timer stays at the noted time. |
+| Return and resume | Switch away and return. Then test closing and reopening separately; record which action actually recreates the window. | The same paused time and cue return if the host restores state. One **Resume** starts the same session. If reopening starts fresh, record that outcome rather than passing it as a restore. |
+| Clear saved cue | Enter a new draft without saving it, then activate **Clear saved mark**. | Only the saved cue disappears; the draft remains and the timer does not reset. |
+| Two windows | Place the Focus Room window beside a document that displays the marked line. Switch attention between both. | Record whether both can stay visible and usable without moving the document. If not supported or not run, mark this explicitly; Focus Room does not control the other app. |
+
+Record each check as **PASS**, **FAIL**, or **NOT RUN**, with an observation and timestamp. Retain the raw screen capture and relevant crash log alongside the recorded SHA; capture only a test document. For the demo, show the saved cue, the paused time after returning, and the one-action resume in one take. If two-window placement isn't verified, show only the one-window behavior and label it accordingly.
