@@ -152,6 +152,7 @@ private fun RoomPanels(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReturnRail(
     modifier: Modifier,
@@ -200,18 +201,23 @@ private fun ReturnRail(
             if (finished) {
                 Text("Session ended. Draft not saved.")
             } else {
-                if (running) {
-                    Button(
-                        onClick = { onSave(MarkerAction.MARK_AND_PAUSE) },
-                        enabled = edit.valid,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(MarkerAction.MARK_AND_PAUSE.label) }
-                }
-                Button(
-                    onClick = { onSave(MarkerAction.SAVE) },
-                    enabled = edit.valid,
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(MarkerAction.SAVE.label) }
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (running) {
+                        Button(
+                            onClick = { onSave(MarkerAction.MARK_AND_PAUSE) },
+                            enabled = edit.valid,
+                        ) { Text(MarkerAction.MARK_AND_PAUSE.label) }
+                    }
+                    Button(
+                        onClick = { onSave(MarkerAction.SAVE) },
+                        enabled = edit.valid,
+                        modifier = if (running) Modifier else Modifier.fillMaxWidth(),
+                    ) { Text(MarkerAction.SAVE.label) }
+                }
             }
         }
         if (edit.marker.isNotEmpty()) {
