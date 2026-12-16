@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +50,7 @@ private val FocusSessionSaver = Saver<FocusSession, Any>(
     restore = { FocusSession.restore(it, SystemClock.elapsedRealtime()) },
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FocusRoom(modifier: Modifier = Modifier) {
     var session by rememberSaveable(stateSaver = FocusSessionSaver) { mutableStateOf(FocusSession()) }
@@ -97,7 +97,11 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                 }
                 Text(frame.label)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Button(onClick = {
                     val now = SystemClock.elapsedRealtime()
                     val updated = session.act(action, now, displayed)
