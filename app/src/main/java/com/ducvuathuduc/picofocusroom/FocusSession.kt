@@ -4,6 +4,10 @@ internal enum class SessionAction(val label: String) {
     START("Start"), PAUSE("Pause"), RESUME("Resume"), RESTART("Start again"),
 }
 
+internal enum class MarkerAction(val label: String) {
+    MARK_AND_PAUSE("Mark & pause"), SAVE("Save mark"),
+}
+
 /** A marker belongs to one session. Draft text stays in the editor until explicitly saved. */
 internal class FocusSession private constructor(
     private val timer: FocusTimerState,
@@ -35,9 +39,15 @@ internal class FocusSession private constructor(
         }
     }
 
-    fun markAndPause(input: String, nowMillis: Long): FocusSession {
+    fun saveMarker(input: String, nowMillis: Long): FocusSession {
         if (!isValidMarker(input) || frameAt(nowMillis).isFinished) return this
-        return FocusSession(timer.pause(nowMillis), input.trim(), started)
+        return FocusSession(timer, input.trim(), started)
+    }
+
+    fun markAndPause(input: String, nowMillis: Long): FocusSession {
+        val saved = saveMarker(input, nowMillis)
+        if (saved === this) return this
+        return saved.act(SessionAction.PAUSE, nowMillis)
     }
 
     fun clearMarker() = FocusSession(timer, "", started)
@@ -71,8 +81,16 @@ internal class MarkerEdit(private val shown: FocusSession, val draft: String) {
     val marker = shown.marker
     val valid = FocusSession.isValidMarker(draft)
 
-    fun saveIfCurrent(session: FocusSession, currentDraft: String, nowMillis: Long): FocusSession {
+    fun saveIfCurrent(
+        session: FocusSession,
+        currentDraft: String,
+        nowMillis: Long,
+        action: MarkerAction,
+    ): FocusSession {
         if (session !== shown || draft != currentDraft) return session
-        return session.markAndPause(draft, nowMillis)
+        return when (action) {
+            MarkerAction.SAVE -> session.saveMarker(draft, nowMillis)
+            MarkerAction.MARK_AND_PAUSE -> session.markAndPause(draft, nowMillis)
+        }
     }
 }

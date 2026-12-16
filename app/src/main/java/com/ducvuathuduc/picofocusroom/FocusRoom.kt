@@ -110,9 +110,9 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             edit = edit,
             action = action,
             onEdit = { draft = it },
-            onSave = {
+            onSave = { markerAction ->
                 val now = SystemClock.elapsedRealtime()
-                val updated = edit.saveIfCurrent(session, draft, now)
+                val updated = edit.saveIfCurrent(session, draft, now, markerAction)
                 if (updated !== session) {
                     session = updated
                     draft = ""
@@ -158,10 +158,11 @@ private fun ReturnRail(
     edit: MarkerEdit,
     action: SessionAction,
     onEdit: (String) -> Unit,
-    onSave: () -> Unit,
+    onSave: (MarkerAction) -> Unit,
     onClear: () -> Unit,
 ) {
     val finished = action == SessionAction.RESTART
+    val running = action == SessionAction.PAUSE
     if (finished && edit.marker.isEmpty() && edit.draft.isEmpty()) return
     Column(
         modifier = modifier,
@@ -190,16 +191,27 @@ private fun ReturnRail(
                 isError = problem != null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
-                    if (!finished && edit.valid) onSave()
+                    if (!finished && edit.valid) {
+                        onSave(if (running) MarkerAction.MARK_AND_PAUSE else MarkerAction.SAVE)
+                    }
                 }),
             )
             if (problem != null) Text(problem)
             if (finished) {
                 Text("Session ended. Draft not saved.")
             } else {
-                Button(onClick = onSave, enabled = edit.valid, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (action == SessionAction.PAUSE) "Mark & pause" else "Save mark")
+                if (running) {
+                    Button(
+                        onClick = { onSave(MarkerAction.MARK_AND_PAUSE) },
+                        enabled = edit.valid,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(MarkerAction.MARK_AND_PAUSE.label) }
                 }
+                Button(
+                    onClick = { onSave(MarkerAction.SAVE) },
+                    enabled = edit.valid,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(MarkerAction.SAVE.label) }
             }
         }
         if (edit.marker.isNotEmpty()) {
