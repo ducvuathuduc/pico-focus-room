@@ -6,6 +6,8 @@ This is an acceptance protocol, not a test result. A local Kotlin or Compose tes
 
 From a clean checkout of the candidate commit, record `git rev-parse HEAD`, then follow the [build instructions](../README.md#build-and-test). Record the Gradle, JDK and SDK versions and the SHA-256 of the APK you install: `sha256sum app/build/outputs/apk/debug/app-debug.apk` on Linux, `shasum -a 256 app/build/outputs/apk/debug/app-debug.apk` on macOS, or `Get-FileHash app/build/outputs/apk/debug/app-debug.apk -Algorithm SHA256` in PowerShell. Do not use an APK from a different commit.
 
+On Linux/macOS, run `scripts/verify-debug-apk.sh app/build/outputs/apk/debug/app-debug.apk` before installing. Set `ANDROID_HOME` (or point `ANDROID_BUILD_TOOLS` at Build Tools 35.0.0). This checks package name, API levels, arm64 presence, signature and 16 KiB alignment; it does not prove source provenance or a successful launch.
+
 ## Official emulator walkthrough
 
 Use the [PICO Emulator for PICO OS 6](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/). Record the emulator and OS build shown by the tooling. Before testing Focus Room on a new host, verify the [official sample scene](https://picospaceprogram.com/setup/native-kotlin.md) visibly opens and responds. Select the emulator explicitly with `adb -s SERIAL` for install and diagnostics, replacing `SERIAL` with the identifier from `adb devices`. Use the emulator's spatial input for the steps below rather than assuming a raw screen-coordinate tap represents a spatial interaction.
