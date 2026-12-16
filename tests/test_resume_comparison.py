@@ -1,0 +1,38 @@
+import csv
+from io import StringIO
+import unittest
+
+from resume_comparison import summarize
+
+
+HEADER = 'pair,method,expected_cue,selected_cue,attempts\n'
+
+
+def compare(rows):
+    return summarize(csv.DictReader(StringIO(HEADER + rows)))
+
+
+class ResumeComparisonTest(unittest.TestCase):
+    def test_pairs_correctness_and_only_compares_attempts_when_both_are_correct(self):
+        result = compare('a,manual,top,top,4\na,rail,top,top,1\n'
+                         'b,manual,end,end,3\nb,rail,end,middle,1\n'
+                         'c,manual,top,,2\nc,rail,top,top,1\n')
+        self.assertEqual(result, {
+            'pairs': 3, 'manual_correct': 2, 'rail_correct': 2,
+            'both_correct': 1, 'median_attempts_saved_when_both_correct': 3,
+        })
+
+    def test_incomplete_duplicate_and_unmatched_targets_are_rejected(self):
+        for rows in ('a,manual,top,top,2\n', 'a,manual,top,top,2\na,manual,top,top,2\n',
+                     'a,manual,end,end,2\na,rail,top,top,1\n'):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                compare(rows)
+
+    def test_when_neither_is_correct_speed_gain_is_not_reported(self):
+        result = compare('a,manual,top,bottom,3\na,rail,top,,1\n')
+        self.assertIsNone(result['median_attempts_saved_when_both_correct'])
+
+    def test_empty_and_negative_counts_are_rejected(self):
+        for rows in ('', 'a,rail,top,top,-1\n'):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                compare(rows)

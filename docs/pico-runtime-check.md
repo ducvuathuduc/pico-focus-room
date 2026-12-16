@@ -21,3 +21,22 @@ Use the [PICO Emulator for PICO OS 6](https://developer.picoxr.com/document/spat
 | Two windows | Place the Focus Room window beside a document that displays the marked line. Switch attention between both. | Record whether both can stay visible and usable without moving the document. If not supported or not run, mark this explicitly; Focus Room does not control the other app. |
 
 Record each check as **PASS**, **FAIL**, or **NOT RUN**, with an observation and timestamp. Retain the raw screen capture and relevant crash log alongside the recorded SHA; capture only a test document. For the demo, show the saved cue, the paused time after returning, and the one-action resume in one take. If two-window placement isn't verified, show only the one-window behavior and label it accordingly.
+
+## Compare reading-resume workflows
+
+Compare Return Rail with a plain text marker containing the same page/line cue.
+Keep the starting page, viewport, target line, and interruption duration matched.
+Alternate which workflow runs first; use equivalent text so the second run
+does not merely recall the line from the first. Count navigation or selection
+actions until the participant selects a line, or the attempt times out. Write an
+empty selected cue on a timeout and include that row in the results.
+
+Record one CSV row per workflow with columns
+`pair,method,expected_cue,selected_cue,attempts`.
+Use anonymous pair IDs and methods `manual` and `rail`, and record device/host,
+source SHA, test text version and run order separately. Run
+`python3 scripts/resume_comparison.py observations.csv`. Report correctness
+over all pairs and the median actions saved only among pairs where both
+workflows were correct. The analyzer validates the pair structure; it cannot
+verify device, pairing conditions, or authenticity of the inputs. Synthetic
+tests validate the analyzer, not product usability.
