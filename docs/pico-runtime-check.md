@@ -24,6 +24,8 @@ Record each check as **PASS**, **FAIL**, or **NOT RUN**, with an observation and
 
 ## Compare reading-resume workflows
 
+Use the [moderator kit](return-rail-study-fixture.md) to reproduce the first paired study.
+
 Compare Return Rail with a plain text marker containing the same page/line cue.
 Keep the starting page, viewport, target line, and interruption duration matched.
 Alternate which workflow runs first; use equivalent text so the second run
