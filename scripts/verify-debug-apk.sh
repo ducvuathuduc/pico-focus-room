@@ -36,18 +36,28 @@ for tool in aapt apksigner zipalign; do
 done
 
 badging=$("$tools/aapt" dump badging "$apk")
+# Package metadata includes version fields after the ID. The policy below
+# expects complete lines for the SDK levels.
+IFS= read -r package_line <<< "$badging"
+if [[ "$package_line" != "package: name='com.ducvuathuduc.picofocusroom' "* ]]; then
+    printf 'Unexpected APK package ID.\n' >&2
+    exit 1
+fi
 fields=(
-    "package: name='com.ducvuathuduc.picofocusroom' "
     "sdkVersion:'34'"
     "targetSdkVersion:'35'"
-    "native-code: 'arm64-v8a'"
 )
 for field in "${fields[@]}"; do
-    if ! grep -Fq -- "$field" <<< "$badging"; then
+    if ! grep -Fxq -- "$field" <<< "$badging"; then
         printf 'Unexpected APK metadata: expected %s\n' "$field" >&2
         exit 1
     fi
 done
+# Some dependencies bundle other ABIs; arm64 must be present, not first.
+if ! grep -Eq "^native-code: (.* )?'arm64-v8a'( |$)" <<< "$badging"; then
+    printf 'Unexpected APK metadata: arm64-v8a is missing.\n' >&2
+    exit 1
+fi
 "$tools/apksigner" verify --verbose "$apk"
 "$tools/zipalign" -c -P 16 4 "$apk"
 printf 'APK packaging verified; runtime not tested.\n'
