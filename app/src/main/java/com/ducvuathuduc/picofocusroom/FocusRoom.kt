@@ -140,6 +140,13 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                 frameTime = now
             },
             onClear = { session = session.clearMarker(displayed) },
+            onDiscardExpiredDraft = {
+                val cleared = edit.discardExpiredIfCurrent(session, draft, SystemClock.elapsedRealtime())
+                if (cleared !== draft) {
+                    draft = cleared
+                    focus.clearFocus()
+                }
+            },
         )
     }
 }
@@ -180,6 +187,7 @@ private fun ReturnRail(
     onEdit: (String) -> Unit,
     onSave: (MarkerAction) -> Unit,
     onClear: () -> Unit,
+    onDiscardExpiredDraft: () -> Unit,
 ) {
     val finished = action == SessionAction.RESTART
     val running = action == SessionAction.PAUSE
@@ -219,6 +227,9 @@ private fun ReturnRail(
             if (problem != null) Text(problem)
             if (finished) {
                 Text("Session ended. Draft not saved.")
+                Button(onClick = onDiscardExpiredDraft, modifier = Modifier.fillMaxWidth()) {
+                    Text("Discard draft")
+                }
             } else {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),

@@ -101,10 +101,19 @@ internal class FocusSession private constructor(
 /** One editor revision; equal text does not revive a callback from an earlier edit. */
 internal class MarkerDraft(val text: String = "")
 
-/** Bind a save to the session and draft revision that enabled it. */
+/** Bind editor actions to the session and draft revision that enabled them. */
 internal class MarkerEdit(private val shown: FocusSession, val draft: MarkerDraft) {
     val marker = shown.marker
     val valid = FocusSession.isValidMarker(draft.text)
+
+    fun discardExpiredIfCurrent(
+        session: FocusSession,
+        currentDraft: MarkerDraft,
+        nowMillis: Long,
+    ): MarkerDraft =
+        if (session === shown && draft === currentDraft &&
+            draft.text.isNotEmpty() && session.frameAt(nowMillis).isFinished
+        ) MarkerDraft() else currentDraft
 
     fun saveIfCurrent(
         session: FocusSession,

@@ -18,6 +18,7 @@ Use the [PICO Emulator for PICO OS 6](https://developer.picoxr.com/document/spat
 | Mark and pause | Start a session. Enter `p. 12, line 3` and activate **Mark & pause**. Note the displayed time. | The saved cue is visible and the timer stays at the noted time. |
 | Return and resume | Switch away and return. Then test closing and reopening separately; record which action actually recreates the window. | The same paused time and cue return if the host restores state. One **Resume** starts the same session. If reopening starts fresh, record that outcome rather than passing it as a restore. |
 | Clear saved cue | Enter a new draft without saving it, then activate **Clear saved mark**. | Only the saved cue disappears; the draft remains and the timer does not reset. |
+| Expired draft | Save one cue; leave a different draft in the editor until expiry. Select **Discard draft**. | Only the unsaved draft disappears. The saved cue stays visible, and the timer remains at **00:00**. |
 | Compressed timer controls | Resize until only one action fits per line. Repeat after time runs out. | The timer action and **Reset** wrap instead of competing for one row; both are reachable by scrolling. |
 | Two windows | Place the Focus Room window beside a document that displays the marked line. Switch attention between both. | Record whether both can stay visible and usable without moving the document. If not supported or not run, mark this explicitly; Focus Room does not control the other app. |
 

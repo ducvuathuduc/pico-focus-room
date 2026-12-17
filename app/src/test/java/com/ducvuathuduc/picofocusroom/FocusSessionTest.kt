@@ -192,6 +192,23 @@ class FocusSessionTest {
     }
 
     @Test
+    fun dismissingAnExpiredDraftKeepsTheSavedCueAndCannotAffectTheNextSession() {
+        val running = FocusSession(2).saveMarker("line 3", 0).act(SessionAction.START, 500)
+        val draft = MarkerDraft("line 6")
+        val edit = MarkerEdit(running, draft)
+        assertSame(draft, edit.discardExpiredIfCurrent(running, draft, 2_499))
+        val discarded = edit.discardExpiredIfCurrent(running, draft, 2_500)
+        assertEquals("", discarded.text)
+        assertEquals("line 3", running.marker)
+        assertEquals(SessionAction.RESTART, running.actionAt(2_500))
+
+        val retyped = MarkerDraft(draft.text)
+        assertSame(retyped, edit.discardExpiredIfCurrent(running, retyped, 2_501))
+        val next = running.act(SessionAction.RESTART, 3_000)
+        assertSame(draft, edit.discardExpiredIfCurrent(next, draft, 6_000))
+    }
+
+    @Test
     fun reopeningAndResumingCannotPromoteAnInterruptedDraft() {
         val saved = FocusSession(30).act(SessionAction.START, 0).markAndPause("Middle", 1_500)
         val abandoned = MarkerEdit(saved, MarkerDraft("Bottom"))
