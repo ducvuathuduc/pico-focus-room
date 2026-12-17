@@ -16,7 +16,7 @@ When you stop reading, type a short cue such as **p. 12, line 3** in the side pa
 - If time runs out while editing, the draft stays visible as unsaved until you discard it, reset, start again or leave the composition. A delayed save cannot pause a resumed session or submit a newer draft.
 - Enter one line of up to 40 characters. **Save mark** saves or replaces the cue and keeps the timer running, paused or idle. Spaces at each end are trimmed. **Clear saved mark** removes the saved cue and leaves the timer alone.
 - The cue is visible in Focus Room. Only text you enter supplies the location. Focus Room has no access to another app’s page or scroll position.
-- The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** asks for confirmation if a mark or draft would be lost. **Confirm reset** and **Start again** clear both. **Cancel reset** keeps the timer and marks unchanged.
+- The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** and **Start again** ask for confirmation if a mark or draft would be lost. Cancelling keeps the timer and marks unchanged.
 
 ## Track
 - Track A: Android / Kotlin with the PICO Spatial SDK (`com.pico.spatial` BOM 6.3.4).

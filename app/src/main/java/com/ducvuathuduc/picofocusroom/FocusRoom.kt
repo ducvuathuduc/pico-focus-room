@@ -50,7 +50,12 @@ private val FocusSessionSaver = Saver<FocusSession, Any>(
     restore = { FocusSession.restore(it, SystemClock.elapsedRealtime()) },
 )
 
-private class ResetOffer(val session: FocusSession, val draft: MarkerDraft) {
+private enum class ClearAction(val confirmation: String, val cancel: String, val explanation: String) {
+    RESET("Confirm reset", "Cancel reset", "Reset clears the timer and any saved or draft mark."),
+    RESTART("Confirm start again", "Cancel start again", "Starting again clears any saved or draft mark."),
+}
+
+private class ClearOffer(val action: ClearAction, val session: FocusSession, val draft: MarkerDraft) {
     fun matches(current: FocusSession, draft: MarkerDraft) = session === current && this.draft === draft
 }
 
@@ -60,16 +65,22 @@ fun FocusRoom(modifier: Modifier = Modifier) {
     var session by rememberSaveable(stateSaver = FocusSessionSaver) { mutableStateOf(FocusSession()) }
     var frameTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var draft by remember { mutableStateOf(MarkerDraft()) }
-    var pendingReset by remember { mutableStateOf<ResetOffer?>(null) }
+    var pendingClear by remember { mutableStateOf<ClearOffer?>(null) }
     val focus = LocalFocusManager.current
     val displayed = session
     val displayedDraft = draft
-    val resetOffer = pendingReset?.takeIf { it.matches(displayed, displayedDraft) }
+    val clearOffer = pendingClear?.takeIf { it.matches(displayed, displayedDraft) }
 
-    fun resetCurrent() {
-        session = session.reset()
+    fun clearCurrent(clearAction: ClearAction, now: Long) {
+        val updated = when (clearAction) {
+            ClearAction.RESET -> session.reset()
+            ClearAction.RESTART -> session.act(SessionAction.RESTART, now)
+        }
+        pendingClear = null
+        frameTime = now
+        if (updated === session) return
+        session = updated
         draft = MarkerDraft()
-        pendingReset = null
         focus.clearFocus()
     }
     val frame = displayed.frameAt(frameTime)
@@ -116,35 +127,47 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = {
-                    val now = SystemClock.elapsedRealtime()
-                    val updated = session.act(action, now, displayed)
-                    if (updated !== session) {
-                        session = updated
-                        if (action == SessionAction.RESTART) draft = MarkerDraft()
-                        focus.clearFocus()
-                    }
-                    frameTime = now
-                }) { Text(action.label) }
-                if (resetOffer == null) {
+                if (clearOffer == null) {
+                    Button(onClick = {
+                        val now = SystemClock.elapsedRealtime()
+                        if (action == SessionAction.RESTART) {
+                            if (session === displayed && draft === displayedDraft &&
+                                pendingClear?.matches(session, draft) != true &&
+                                session.actionAt(now) == SessionAction.RESTART
+                            ) {
+                                if (session.marker.isEmpty() && draft.text.isEmpty()) clearCurrent(ClearAction.RESTART, now)
+                                else pendingClear = ClearOffer(ClearAction.RESTART, session, draft)
+                            }
+                        } else if (pendingClear?.matches(session, draft) != true) {
+                            val updated = session.act(action, now, displayed)
+                            if (updated !== session) {
+                                session = updated
+                                focus.clearFocus()
+                            }
+                        }
+                        frameTime = now
+                    }) { Text(action.label) }
                     Button(onClick = {
                         if (session === displayed && draft === displayedDraft &&
-                            pendingReset?.matches(session, draft) != true
+                            pendingClear?.matches(session, draft) != true
                         ) {
-                            if (session.marker.isEmpty() && draft.text.isEmpty()) resetCurrent()
-                            else pendingReset = ResetOffer(session, draft)
+                            if (session.marker.isEmpty() && draft.text.isEmpty()) {
+                                clearCurrent(ClearAction.RESET, SystemClock.elapsedRealtime())
+                            } else pendingClear = ClearOffer(ClearAction.RESET, session, draft)
                         }
                     }) { Text("Reset") }
                 } else {
                     Button(onClick = {
-                        if (pendingReset === resetOffer && resetOffer.matches(session, draft)) resetCurrent()
-                    }) { Text("Confirm reset") }
+                        if (pendingClear === clearOffer && clearOffer.matches(session, draft)) {
+                            clearCurrent(clearOffer.action, SystemClock.elapsedRealtime())
+                        }
+                    }) { Text(clearOffer.action.confirmation) }
                     Button(onClick = {
-                        if (pendingReset === resetOffer) pendingReset = null
-                    }) { Text("Cancel reset") }
+                        if (pendingClear === clearOffer) pendingClear = null
+                    }) { Text(clearOffer.action.cancel) }
                 }
             }
-            if (resetOffer != null) Text("Reset clears the timer and any saved or draft mark.")
+            if (clearOffer != null) Text(clearOffer.action.explanation)
         }
     }) { panel ->
         val edit = remember(session, draft) { MarkerEdit(session, draft) }
