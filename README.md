@@ -12,7 +12,7 @@ A calm focus timer room for PICO headsets, built with the **PICO Spatial SDK (Ko
 
 When you stop reading, type a short cue such as **p. 12, line 3** in the side panel. Tap **Mark & pause**. The timer pauses at that moment. When you return, find the place yourself and tap **Resume** once to continue the same session. You can also use **Pause** and **Resume** without a marker.
 
-- Type in **Page or line**. On keyboards that send **Done**, it activates **Mark & pause** while running and **Save mark** while idle or paused. An invalid cue leaves the timer and previous mark alone.
+- Type in **Draft mark: page or line**. **Saved mark** is the cue that survives reopening. On keyboards that send **Done**, it activates **Mark & pause** while running and **Save mark** while idle or paused. An invalid cue leaves the timer and previous mark alone.
 - If time runs out while editing, the draft stays visible as unsaved until you reset, start again or leave the composition. A delayed save cannot pause a resumed session or submit a newer draft.
 - Enter one line of up to 40 characters. **Save mark** saves or replaces the cue and keeps the timer running, paused or idle. Spaces at each end are trimmed. **Clear saved mark** removes the saved cue and leaves the timer alone.
 - The cue is visible in Focus Room. Only text you enter supplies the location. Focus Room has no access to another app’s page or scroll position.
@@ -43,7 +43,7 @@ For a release candidate, use the [runtime evidence checklist](docs/pico-runtime-
 4. Tap **Start** again. Resize while running, then pause and resize again. Check the time, all controls, keyboard and entire ring after each change. Tap **Resume** before leaving the window in the background until the session ends. On return, expect **00:00**, a completion message and **Start again**.
 5. If the host supports recreating the window with saved state, repeat this check across recreation. Test closing and reopening separately. Record whether the host restored the session or started a fresh one.
 6. Start a running session (use **Start again** if the timer has finished) and enter **p. 12**. Confirm time is still running before **Mark & pause**. Switch away, return and check the saved cue and paused label. Replace it with **p. 17** and tap **Resume** once. Enter **p. 18** and tap **Save mark**. Confirm the cue changes while time continues to count down. Tap **Clear saved mark** and check that time still advances.
-7. Check that **Page or line** stays visible as you type. Try **Done** with spaces, a valid cue and a replacement while paused. Confirm only a valid cue saves. Test the accessible label and validation message with a screen reader. Let the session end with a draft in the field and check that the draft remains visible without replacing the saved cue.
+7. Check that **Draft mark: page or line** stays visible as you type, even when the draft is identical to the **Saved mark**. Try **Done** with spaces, a valid cue and a replacement while paused. Confirm only a valid cue saves. Test the accessible label and validation message with a screen reader. Let the session end with a draft in the field and check that the field is read-only and named **Unsaved draft: page or line** without replacing the saved cue.
 
 ## Check the room at different sizes
 

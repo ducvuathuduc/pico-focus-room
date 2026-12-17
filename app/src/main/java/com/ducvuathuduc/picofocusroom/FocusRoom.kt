@@ -197,9 +197,9 @@ private fun ReturnRail(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Return Rail")
-        if (edit.marker.isNotEmpty()) Text("Return to ${edit.marker}")
+        if (edit.marker.isNotEmpty()) Text("Saved mark: ${edit.marker}")
         if (!finished || edit.draft.text.isNotEmpty()) {
-            val label = "Page or line"
+            val label = if (finished) "Unsaved draft: page or line" else "Draft mark: page or line"
             val problem = if (!finished && edit.draft.text.isNotEmpty() && !edit.valid) {
                 "Use one line, 1–${FocusSession.MAX_MARKER_LENGTH} characters."
             } else null
