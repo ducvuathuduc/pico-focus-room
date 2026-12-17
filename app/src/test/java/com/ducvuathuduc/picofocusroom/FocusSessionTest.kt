@@ -125,6 +125,20 @@ class FocusSessionTest {
     }
 
     @Test
+    fun delayedEditorInputCannotReappearAfterReset() {
+        val running = FocusSession(30).act(SessionAction.START, 0)
+        val before = MarkerDraft("line 3")
+        val edit = MarkerEdit(running, before)
+        val after = running.reset()
+        val cleared = MarkerDraft()
+        assertSame(cleared, edit.updateIfCurrent(after, cleared, "line 37"))
+        val first = edit.updateIfCurrent(running, before, "line 37")
+        assertEquals("line 37", first.text)
+        assertSame(first, edit.updateIfCurrent(running, first, "line 37"))
+        assertEquals("line 371", edit.updateIfCurrent(running, first, "line 371").text)
+    }
+
+    @Test
     fun queuedSaveCannotUseAnEarlierDraftWithIdenticalText() {
         val running = FocusSession(30).act(SessionAction.START, 0)
         val earlier = MarkerDraft("p. 12")
