@@ -32,6 +32,14 @@ class ResumeComparisonTest(unittest.TestCase):
         result = compare('a,manual,top,bottom,3\na,rail,top,,1\n')
         self.assertIsNone(result['median_attempts_saved_when_both_correct'])
 
+    def test_ambiguous_csv_header_cannot_hide_the_original_selected_cue(self):
+        ambiguous = (
+            'pair,method,expected_cue,selected_cue,attempts,selected_cue\n'
+            'a,manual,top,top,2,top\na,rail,top,bottom,1,top\n'
+        )
+        with self.assertRaisesRegex(ValueError, 'Duplicate CSV column'):
+            summarize(csv.DictReader(StringIO(ambiguous)))
+
     def test_empty_and_negative_counts_are_rejected(self):
         for rows in ('', 'a,rail,top,top,-1\n'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):

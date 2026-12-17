@@ -6,6 +6,10 @@ import statistics
 
 
 def summarize(rows):
+    if isinstance(rows, csv.DictReader):
+        header = rows.fieldnames or []
+        if len(header) != len(set(header)):
+            raise ValueError('Duplicate CSV column')
     pairs = {}
     methods = ('manual', 'rail')
     for row in rows:
