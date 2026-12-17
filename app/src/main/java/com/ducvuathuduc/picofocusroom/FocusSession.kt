@@ -107,8 +107,15 @@ internal class MarkerEdit(private val shown: FocusSession, val draft: MarkerDraf
     val valid = FocusSession.isValidMarker(draft.text)
 
     // One rendered editor may deliver multiple keystrokes before recomposition.
-    fun updateIfCurrent(session: FocusSession, currentDraft: MarkerDraft, text: String): MarkerDraft =
-        if (session === shown && currentDraft.text != text) MarkerDraft(text) else currentDraft
+    fun updateIfCurrent(
+        session: FocusSession,
+        currentDraft: MarkerDraft,
+        text: String,
+        nowMillis: Long,
+    ): MarkerDraft =
+        if (session === shown && currentDraft.text != text && !session.frameAt(nowMillis).isFinished) {
+            MarkerDraft(text)
+        } else currentDraft
 
     fun discardExpiredIfCurrent(
         session: FocusSession,

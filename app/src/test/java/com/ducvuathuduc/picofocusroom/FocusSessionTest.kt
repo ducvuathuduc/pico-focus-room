@@ -131,11 +131,25 @@ class FocusSessionTest {
         val edit = MarkerEdit(running, before)
         val after = running.reset()
         val cleared = MarkerDraft()
-        assertSame(cleared, edit.updateIfCurrent(after, cleared, "line 37"))
-        val first = edit.updateIfCurrent(running, before, "line 37")
+        assertSame(cleared, edit.updateIfCurrent(after, cleared, "line 37", 300))
+        val first = edit.updateIfCurrent(running, before, "line 37", 300)
         assertEquals("line 37", first.text)
-        assertSame(first, edit.updateIfCurrent(running, first, "line 37"))
-        assertEquals("line 371", edit.updateIfCurrent(running, first, "line 371").text)
+        assertSame(first, edit.updateIfCurrent(running, first, "line 37", 310))
+        assertEquals("line 371", edit.updateIfCurrent(running, first, "line 371", 320).text)
+    }
+
+    @Test
+    fun queuedKeystrokesCannotChangeOrReviveAnExpiredDraft() {
+        val running = FocusSession(10).act(SessionAction.START, 500)
+        val before = MarkerDraft("line 3")
+        val edit = MarkerEdit(running, before)
+        val latest = edit.updateIfCurrent(running, before, "line 31", 10_499)
+        assertEquals("line 31", latest.text)
+        assertSame(latest, edit.updateIfCurrent(running, latest, "line 312", 10_500))
+        val latestEdit = MarkerEdit(running, latest)
+        val cleared = latestEdit.discardExpiredIfCurrent(running, latest, 10_501)
+        assertEquals("", cleared.text)
+        assertSame(cleared, latestEdit.updateIfCurrent(running, cleared, "line 312", 10_502))
     }
 
     @Test

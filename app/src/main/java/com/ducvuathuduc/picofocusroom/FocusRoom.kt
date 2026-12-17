@@ -128,7 +128,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             modifier = panel,
             edit = edit,
             action = action,
-            onEdit = { draft = edit.updateIfCurrent(session, draft, it) },
+            onEdit = { draft = edit.updateIfCurrent(session, draft, it, SystemClock.elapsedRealtime()) },
             onSave = { markerAction ->
                 val now = SystemClock.elapsedRealtime()
                 val updated = edit.saveIfCurrent(session, draft, now, markerAction)
