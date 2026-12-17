@@ -55,7 +55,7 @@ private val FocusSessionSaver = Saver<FocusSession, Any>(
 fun FocusRoom(modifier: Modifier = Modifier) {
     var session by rememberSaveable(stateSaver = FocusSessionSaver) { mutableStateOf(FocusSession()) }
     var frameTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    var draft by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(MarkerDraft()) }
     val focus = LocalFocusManager.current
     val displayed = session
     val frame = displayed.frameAt(frameTime)
@@ -107,7 +107,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                     val updated = session.act(action, now, displayed)
                     if (updated !== session) {
                         session = updated
-                        if (action == SessionAction.RESTART) draft = ""
+                        if (action == SessionAction.RESTART) draft = MarkerDraft()
                         focus.clearFocus()
                     }
                     frameTime = now
@@ -116,7 +116,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                     val updated = session.reset(displayed)
                     if (updated !== session) {
                         session = updated
-                        draft = ""
+                        draft = MarkerDraft()
                         focus.clearFocus()
                     }
                 }) { Text("Reset") }
@@ -128,13 +128,13 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             modifier = panel,
             edit = edit,
             action = action,
-            onEdit = { draft = it },
+            onEdit = { if (draft.text != it) draft = MarkerDraft(it) },
             onSave = { markerAction ->
                 val now = SystemClock.elapsedRealtime()
                 val updated = edit.saveIfCurrent(session, draft, now, markerAction)
                 if (updated !== session) {
                     session = updated
-                    draft = ""
+                    draft = MarkerDraft()
                     focus.clearFocus()
                 }
                 frameTime = now
@@ -183,22 +183,22 @@ private fun ReturnRail(
 ) {
     val finished = action == SessionAction.RESTART
     val running = action == SessionAction.PAUSE
-    if (finished && edit.marker.isEmpty() && edit.draft.isEmpty()) return
+    if (finished && edit.marker.isEmpty() && edit.draft.text.isEmpty()) return
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Return Rail")
         if (edit.marker.isNotEmpty()) Text("Return to ${edit.marker}")
-        if (!finished || edit.draft.isNotEmpty()) {
+        if (!finished || edit.draft.text.isNotEmpty()) {
             val label = "Page or line"
-            val problem = if (!finished && edit.draft.isNotEmpty() && !edit.valid) {
+            val problem = if (!finished && edit.draft.text.isNotEmpty() && !edit.valid) {
                 "Use one line, 1–${FocusSession.MAX_MARKER_LENGTH} characters."
             } else null
             // The field exposes the same label to accessibility services.
             Text(label, modifier = Modifier.clearAndSetSemantics { })
             TextField(
-                value = edit.draft,
+                value = edit.draft.text,
                 onValueChange = onEdit,
                 modifier = Modifier.fillMaxWidth().semantics {
                     contentDescription = label

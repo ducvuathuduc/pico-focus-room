@@ -49,7 +49,7 @@ class FocusSessionTest {
     @Test
     fun saveOnlyReplacesTheCueWithoutMovingTheRunningOrPausedClock() {
         val running = FocusSession(10).act(SessionAction.START, 500)
-        val edit = MarkerEdit(running, "  p. 12   line 5  ")
+        val edit = MarkerEdit(running, MarkerDraft("  p. 12   line 5  "))
         val first = edit.saveIfCurrent(running, edit.draft, 2_875, MarkerAction.SAVE)
         assertEquals("p. 12   line 5", first.marker)
         val replaced = first.saveMarker("  p. 13  ", 3_250)
@@ -67,13 +67,13 @@ class FocusSessionTest {
     @Test
     fun saveOnlyRejectsInvalidStaleAndExpiredEdits() {
         val running = FocusSession(2).saveMarker("p. 10", 0).act(SessionAction.START, 500)
-        val edit = MarkerEdit(running, "p. 11")
+        val edit = MarkerEdit(running, MarkerDraft("p. 11"))
         for (bad in listOf("", "  ", "\u2003 \u00a0", "x\ny", "x".repeat(41))) {
             assertSame(running, running.saveMarker(bad, 1_000))
         }
         val paused = running.act(SessionAction.PAUSE, 1_100)
         assertSame(paused, edit.saveIfCurrent(paused, edit.draft, 1_200, MarkerAction.SAVE))
-        assertSame(running, edit.saveIfCurrent(running, "p. 12", 1_500, MarkerAction.SAVE))
+        assertSame(running, edit.saveIfCurrent(running, MarkerDraft("p. 12"), 1_500, MarkerAction.SAVE))
         assertSame(running, edit.saveIfCurrent(running, edit.draft, 2_500, MarkerAction.SAVE))
         assertEquals("p. 10", running.marker)
         assertTrue(running.frameAt(2_500).isFinished)
@@ -112,23 +112,35 @@ class FocusSessionTest {
     @Test
     fun currentEditPausesAtSubmissionAndCanReplaceAMarkerWhilePaused() {
         val running = FocusSession(10).act(SessionAction.START, 500)
-        val edit = MarkerEdit(running, "  p. 5  ")
+        val edit = MarkerEdit(running, MarkerDraft("  p. 5  "))
         assertTrue(edit.valid)
         val saved = edit.saveIfCurrent(running, edit.draft, 1_750, MarkerAction.MARK_AND_PAUSE)
         assertEquals("p. 5", saved.marker)
         assertEquals(8_750L, saved.frameAt(30_000).remainingMillis)
         assertEquals(SessionAction.RESUME, saved.actionAt(30_000))
-        val replacement = MarkerEdit(saved, "p. 6")
-        val changed = replacement.saveIfCurrent(saved, "p. 6", 31_000, MarkerAction.SAVE)
+        val replacement = MarkerEdit(saved, MarkerDraft("p. 6"))
+        val changed = replacement.saveIfCurrent(saved, replacement.draft, 31_000, MarkerAction.SAVE)
         assertEquals("p. 6", changed.marker)
         assertEquals(saved.frameAt(31_000), changed.frameAt(31_000))
     }
 
     @Test
+    fun queuedSaveCannotUseAnEarlierDraftWithIdenticalText() {
+        val running = FocusSession(30).act(SessionAction.START, 0)
+        val earlier = MarkerDraft("p. 12")
+        val retyped = MarkerDraft(earlier.text)
+        val oldEdit = MarkerEdit(running, earlier)
+        val freshEdit = MarkerEdit(running, retyped)
+        assertSame(running, oldEdit.saveIfCurrent(running, retyped, 250, MarkerAction.MARK_AND_PAUSE))
+        assertEquals("p. 12",
+            freshEdit.saveIfCurrent(running, retyped, 500, MarkerAction.MARK_AND_PAUSE).marker)
+    }
+
+    @Test
     fun queuedSaveCannotSubmitNewTextOrInterruptAResumedSession() {
         val running = FocusSession(10).markAndPause("p. 1", 0).act(SessionAction.START, 0)
-        val edit = MarkerEdit(running, "p. 2")
-        assertSame(running, edit.saveIfCurrent(running, "p. 3", 200, MarkerAction.MARK_AND_PAUSE))
+        val edit = MarkerEdit(running, MarkerDraft("p. 2"))
+        assertSame(running, edit.saveIfCurrent(running, MarkerDraft("p. 3"), 200, MarkerAction.MARK_AND_PAUSE))
         val paused = running.act(SessionAction.PAUSE, 500)
         val resumed = paused.act(SessionAction.RESUME, 1_500)
         assertSame(paused, edit.saveIfCurrent(paused, edit.draft, 1_000, MarkerAction.MARK_AND_PAUSE))
@@ -141,14 +153,14 @@ class FocusSessionTest {
     fun invalidOrExpiredEditCannotConsumeTheDraftOrChangeTheSavedCue() {
         val running = FocusSession(1).markAndPause("p. 4", 0).act(SessionAction.START, 0)
         for (text in listOf("", "  ", "a\nb", "x".repeat(41))) {
-            val edit = MarkerEdit(running, text)
+            val edit = MarkerEdit(running, MarkerDraft(text))
             assertFalse(edit.valid)
-            assertSame(running, edit.saveIfCurrent(running, text, 750, MarkerAction.MARK_AND_PAUSE))
+            assertSame(running, edit.saveIfCurrent(running, edit.draft, 750, MarkerAction.MARK_AND_PAUSE))
         }
-        val valid = MarkerEdit(running, "p. 5")
+        val valid = MarkerEdit(running, MarkerDraft("p. 5"))
         assertSame(running, valid.saveIfCurrent(running, valid.draft, 1_000, MarkerAction.MARK_AND_PAUSE))
         assertEquals("p. 4", running.marker)
-        assertEquals("p. 5", valid.draft)
+        assertEquals("p. 5", valid.draft.text)
         assertTrue(running.frameAt(1_000).isFinished)
     }
 
@@ -182,7 +194,7 @@ class FocusSessionTest {
     @Test
     fun reopeningAndResumingCannotPromoteAnInterruptedDraft() {
         val saved = FocusSession(30).act(SessionAction.START, 0).markAndPause("Middle", 1_500)
-        val abandoned = MarkerEdit(saved, "Bottom")
+        val abandoned = MarkerEdit(saved, MarkerDraft("Bottom"))
         assertTrue(abandoned.valid)
 
         val reopened = checkNotNull(FocusSession.restore(saved.saveAt(2_000), 100_000))
@@ -225,7 +237,7 @@ class FocusSessionTest {
         val exact = "📖".repeat(40)
         val draft = "  $exact  "
         val session = FocusSession().act(SessionAction.START, 0)
-        assertTrue(MarkerEdit(session, draft).valid)
+        assertTrue(MarkerEdit(session, MarkerDraft(draft)).valid)
         assertEquals(exact, session.saveMarker(draft, 1_000).marker)
         assertSame(session, session.saveMarker("  ${exact}x  ", 1_000))
         assertSame(session, session.saveMarker("\n$exact", 1_000))
