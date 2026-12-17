@@ -85,10 +85,13 @@ internal data class FocusTimerFrame(
     val isFinished: Boolean get() = remainingMillis == 0L
     val progress: Float
         get() = if (isFinished) 1f else elapsedMillis.toFloat() / (elapsedMillis + remainingMillis)
-    private val remainingSeconds: Long
+    val remainingSeconds: Long
         get() = (remainingMillis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
-    val label: String get() = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+    val label: String get() = timerLabel(remainingSeconds)
 }
+
+internal fun timerLabel(remainingSeconds: Long): String =
+    "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
 
 private const val MIN_BREATHING_SCALE = 0.85f
 private const val MAX_BREATHING_SCALE = 1.15f

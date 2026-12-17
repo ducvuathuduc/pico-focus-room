@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,10 +85,16 @@ fun FocusRoom(modifier: Modifier = Modifier) {
         draft = MarkerDraft()
         focus.clearFocus()
     }
-    val frame = displayed.frameAt(frameTime)
-    val action = displayed.actionAt(frameTime)
+    // The clock updates the ring at 10 Hz; only changes in controls or the
+    // displayed whole second should invalidate composition.
+    val action by remember {
+        derivedStateOf(structuralEqualityPolicy()) { session.actionAt(frameTime) }
+    }
+    val remainingSeconds by remember {
+        derivedStateOf(structuralEqualityPolicy()) { session.frameAt(frameTime).remainingSeconds }
+    }
 
-    LaunchedEffect(frame.isRunning) {
+    LaunchedEffect(action == SessionAction.PAUSE) {
         while (session.frameAt(frameTime).isRunning) {
             delay(100)
             // Wait for a display frame when the host suspends rendering in the background.
@@ -101,7 +109,7 @@ fun FocusRoom(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text("Pico Focus Room")
-            Text(if (frame.isFinished) "Session complete. Take a breath." else "Breathe in, breathe out. Focus.")
+            Text(if (action == SessionAction.RESTART) "Session complete. Take a breath." else "Breathe in, breathe out. Focus.")
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(32.dp)) {
                 Canvas(Modifier.widthIn(max = 320.dp).aspectRatio(1f)) {
                     val trackStroke = 10f
@@ -115,12 +123,13 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                             style = Stroke(width = trackStroke),
                         )
                     }
-                    val radius = breathingRingRadius(size.minDimension, cueStroke, frame.elapsedMillis / 1_000f)
+                    val elapsedSeconds = session.frameAt(frameTime).elapsedMillis / 1_000f
+                    val radius = breathingRingRadius(size.minDimension, cueStroke, elapsedSeconds)
                     if (radius > 0f) {
                         drawCircle(color = Color(0xFF38BDF8), radius = radius, center = center, style = Stroke(width = cueStroke))
                     }
                 }
-                Text(frame.label)
+                Text(timerLabel(remainingSeconds))
             }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
