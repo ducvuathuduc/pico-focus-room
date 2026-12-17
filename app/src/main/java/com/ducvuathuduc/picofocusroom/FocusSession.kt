@@ -77,7 +77,8 @@ internal class FocusSession private constructor(
             val text = (fields?.getOrNull(1) as? String).orEmpty()
             val marker = if (isValidMarker(text)) text.trim() else ""
             val frame = timer.frameAt(nowMillis)
-            val started = frame.isRunning || frame.elapsedMillis > 0L || fields?.getOrNull(2) == true
+            val started = FocusTimerState.wasRunningWhenSaved(snapshot) ||
+                frame.elapsedMillis > 0L || fields?.getOrNull(2) == true
             return FocusSession(timer, marker, started)
         }
     }

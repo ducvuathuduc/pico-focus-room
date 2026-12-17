@@ -9,6 +9,17 @@ import org.junit.Test
 
 class FocusSessionTest {
     @Test
+    fun legacyRunningSnapshotSavedAtStartResumesAfterClockRollback() {
+        val legacy = FocusTimerState(10).start(90_000).saveAt(90_000)
+        val restored = checkNotNull(FocusSession.restore(legacy, 100))
+        assertFalse(restored.frameAt(100).isRunning)
+        assertEquals(10_000L, restored.frameAt(100).remainingMillis)
+        assertEquals(SessionAction.RESUME, restored.actionAt(100))
+        val resumed = restored.act(SessionAction.RESUME, 200)
+        assertEquals(9_000L, resumed.frameAt(1_200).remainingMillis)
+    }
+
+    @Test
     fun queuedResetCannotDiscardANewerSession() {
         val old = FocusSession(10).act(SessionAction.START, 500)
         val newer = old.reset(old).act(SessionAction.START, 1_000).saveMarker("chapter 2", 1_500)

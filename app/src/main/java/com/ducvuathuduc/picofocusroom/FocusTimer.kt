@@ -61,6 +61,9 @@ internal class FocusTimerState private constructor(
         const val DEFAULT_SECONDS = 25 * 60
         private const val PAUSED = -1L
 
+        // A saved running sample still proves the timer started after a clock rollback.
+        fun wasRunningWhenSaved(saved: LongArray): Boolean = (saved.getOrNull(2) ?: PAUSED) > PAUSED
+
         fun restore(saved: LongArray, nowMillis: Long): FocusTimerState? {
             if (saved.size != 3) return null
             val (seconds, remaining, sampledAt) = saved
