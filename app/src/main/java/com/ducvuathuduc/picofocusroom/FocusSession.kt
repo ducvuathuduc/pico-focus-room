@@ -65,8 +65,22 @@ internal class FocusSession private constructor(
         fun isValidMarker(input: String): Boolean {
             // Reject line breaks in the original paste, even if trim() would hide them.
             val text = input.trim()
-            return text.isNotEmpty() && text.codePointCount(0, text.length) <= MAX_MARKER_LENGTH &&
-                input.none { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+            if (text.isEmpty() || text.codePointCount(0, text.length) > MAX_MARKER_LENGTH ||
+                input.any { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+            ) return false
+            var hasVisibleContent = false
+            var index = 0
+            while (index < text.length) {
+                val point = text.codePointAt(index)
+                val kind = Character.getType(point)
+                // Unpaired surrogate halves can survive a paste or an old saved payload.
+                if (kind == Character.SURROGATE.toInt()) return false
+                if (kind != Character.FORMAT.toInt() && !Character.isWhitespace(point) &&
+                    !Character.isSpaceChar(point)
+                ) hasVisibleContent = true
+                index += Character.charCount(point)
+            }
+            return hasVisibleContent
         }
 
         fun restore(saved: Any, nowMillis: Long): FocusSession? {

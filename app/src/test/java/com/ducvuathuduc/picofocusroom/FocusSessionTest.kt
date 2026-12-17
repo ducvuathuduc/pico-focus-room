@@ -232,6 +232,21 @@ class FocusSessionTest {
     }
 
     @Test
+    fun blankLookingOrBrokenUnicodeCuesCannotReplaceASavedMarker() {
+        val marked = FocusSession(10).saveMarker("p. 12", 0).act(SessionAction.START, 0)
+        for (unreadable in listOf("\u200B\u200D", "\u200F", "x\uD800", "\uDC00")) {
+            assertSame(marked, marked.markAndPause(unreadable, 500))
+            val recovered = checkNotNull(FocusSession.restore(
+                listOf(FocusTimerState(10).start(0).saveAt(500), unreadable, true), 1_500,
+            ))
+            assertEquals("", recovered.marker)
+            assertEquals(8_500L, recovered.frameAt(1_500).remainingMillis)
+        }
+        val family = "p. 12 👩‍👧"
+        assertEquals(family, marked.saveMarker(family, 500).marker)
+    }
+
+    @Test
     fun invalidMarkersCannotPauseOrOverwriteAnExistingMark() {
         val marked = FocusSession().markAndPause("p. 7", 0)
         assertEquals(SessionAction.START, marked.actionAt(0))
