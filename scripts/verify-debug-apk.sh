@@ -1,12 +1,31 @@
 #!/usr/bin/env bash
-# Verify packaging only. This does not launch the APK or identify its source revision.
+# Verify packaging and optionally match a recorded digest. Does not launch the APK.
 set -euo pipefail
 
-if [[ $# != 1 || ! -f "${1:-}" ]]; then
-    printf 'Usage: ANDROID_HOME=/path/to/sdk %s path/to/app-debug.apk\n' "$0" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! -f "${1:-}" ]]; then
+    printf 'Usage: ANDROID_HOME=/path/to/sdk %s path/to/app-debug.apk [expected-sha256]\n' "$0" >&2
     exit 2
 fi
 apk="$1"
+if [[ $# == 2 ]]; then
+    expected="$2"
+    if [[ ! "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
+        printf 'Expected SHA-256 must be 64 hexadecimal characters.\n' >&2
+        exit 2
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+        output=$(sha256sum < "$apk")
+    else
+        output=$(shasum -a 256 < "$apk")
+    fi
+    actual=${output%% *}
+    expected=$(printf '%s' "$expected" | tr 'A-F' 'a-f')
+    if [[ "$actual" != "$expected" ]]; then
+        printf 'APK SHA-256 mismatch: expected %s, got %s.\n' "$expected" "$actual" >&2
+        exit 1
+    fi
+    printf 'APK SHA-256 matches the supplied digest.\n'
+fi
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 tools="${ANDROID_BUILD_TOOLS:-${sdk:+$sdk/build-tools/35.0.0}}"
 for tool in aapt apksigner zipalign; do
