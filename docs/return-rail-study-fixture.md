@@ -70,7 +70,12 @@ this limitation. This is an exploratory comparison, not a population claim.
 
 Start with the header below. Fill it only with observed results.
 ```csv
-pair,method,expected_cue,selected_cue,attempts
+pair,method,expected_cue,selected_cue,attempts,run
 ```
+
+Set `run` to 1 or 2 for the actual order within the pair. The report shows
+correctness and the paired action difference separately for manual-first
+and rail-first pairs. This can flag order effects; it does not remove them.
+The earlier CSV format without `run` remains accepted but reports only totals.
 
 Use `python3 scripts/resume_comparison.py observations.csv` from the repo root.

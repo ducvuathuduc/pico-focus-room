@@ -40,6 +40,24 @@ class ResumeComparisonTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate CSV column'):
             summarize(csv.DictReader(StringIO(ambiguous)))
 
+    def test_groups_by_measured_order_without_assuming_row_order(self):
+        data = HEADER.rstrip() + ',run\n' + (
+            'a,rail,top,top,1,2\na,manual,top,top,4,1\n'
+            'b,manual,top,top,2,2\nb,rail,top,bottom,3,1\n'
+        )
+        result = summarize(csv.DictReader(StringIO(data)))
+        by_order = result['by_first_method']
+        self.assertEqual(by_order['manual']['median_attempts_saved_when_both_correct'], 3)
+        self.assertEqual(by_order['rail']['rail_correct'], 0)
+        self.assertIsNone(by_order['rail']['median_attempts_saved_when_both_correct'])
+
+    def test_ordered_pairs_require_exactly_one_first_and_one_second_run(self):
+        header = HEADER.rstrip() + ',run\n'
+        for invalid in ('1', '', '3'):
+            with self.subTest(run=invalid), self.assertRaisesRegex(ValueError, 'run'):
+                data = header + f'a,manual,top,top,2,1\na,rail,top,top,1,{invalid}\n'
+                summarize(csv.DictReader(StringIO(data)))
+
     def test_empty_and_negative_counts_are_rejected(self):
         for rows in ('', 'a,rail,top,top,-1\n'):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
