@@ -13,10 +13,10 @@ A calm focus timer room for PICO headsets, built with the **PICO Spatial SDK (Ko
 When you stop reading, type a short cue such as **p. 12, line 3** in the side panel. Tap **Mark & pause**. The timer pauses at that moment. When you return, find the place yourself and tap **Resume** once to continue the same session. You can also use **Pause** and **Resume** without a marker.
 
 - Type in **Draft mark: page or line**. **Saved mark** is the cue that survives reopening. On keyboards that send **Done**, it activates **Mark & pause** while running and **Save mark** while idle or paused. An invalid cue leaves the timer and previous mark alone.
-- If time runs out while editing, the draft stays visible as unsaved until you reset, start again or leave the composition. A delayed save cannot pause a resumed session or submit a newer draft.
+- If time runs out while editing, the draft stays visible as unsaved until you discard it, reset, start again or leave the composition. A delayed save cannot pause a resumed session or submit a newer draft.
 - Enter one line of up to 40 characters. **Save mark** saves or replaces the cue and keeps the timer running, paused or idle. Spaces at each end are trimmed. **Clear saved mark** removes the saved cue and leaves the timer alone.
 - The cue is visible in Focus Room. Only text you enter supplies the location. Focus Room has no access to another app’s page or scroll position.
-- The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** and **Start again** clear both.
+- The saved cue can return with the timer if the host restores Compose state. An unsaved draft is discarded when the composition is recreated. **Reset** asks for confirmation if a mark or draft would be lost. **Confirm reset** and **Start again** clear both. **Cancel reset** keeps the timer and marks unchanged.
 
 ## Track
 - Track A: Android / Kotlin with the PICO Spatial SDK (`com.pico.spatial` BOM 6.3.4).

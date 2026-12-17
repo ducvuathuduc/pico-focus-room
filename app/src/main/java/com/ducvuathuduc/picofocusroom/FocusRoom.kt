@@ -50,14 +50,28 @@ private val FocusSessionSaver = Saver<FocusSession, Any>(
     restore = { FocusSession.restore(it, SystemClock.elapsedRealtime()) },
 )
 
+private class ResetOffer(val session: FocusSession, val draft: MarkerDraft) {
+    fun matches(current: FocusSession, draft: MarkerDraft) = session === current && this.draft === draft
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FocusRoom(modifier: Modifier = Modifier) {
     var session by rememberSaveable(stateSaver = FocusSessionSaver) { mutableStateOf(FocusSession()) }
     var frameTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var draft by remember { mutableStateOf(MarkerDraft()) }
+    var pendingReset by remember { mutableStateOf<ResetOffer?>(null) }
     val focus = LocalFocusManager.current
     val displayed = session
+    val displayedDraft = draft
+    val resetOffer = pendingReset?.takeIf { it.matches(displayed, displayedDraft) }
+
+    fun resetCurrent() {
+        session = session.reset()
+        draft = MarkerDraft()
+        pendingReset = null
+        focus.clearFocus()
+    }
     val frame = displayed.frameAt(frameTime)
     val action = displayed.actionAt(frameTime)
 
@@ -112,15 +126,25 @@ fun FocusRoom(modifier: Modifier = Modifier) {
                     }
                     frameTime = now
                 }) { Text(action.label) }
-                Button(onClick = {
-                    val updated = session.reset(displayed)
-                    if (updated !== session) {
-                        session = updated
-                        draft = MarkerDraft()
-                        focus.clearFocus()
-                    }
-                }) { Text("Reset") }
+                if (resetOffer == null) {
+                    Button(onClick = {
+                        if (session === displayed && draft === displayedDraft &&
+                            pendingReset?.matches(session, draft) != true
+                        ) {
+                            if (session.marker.isEmpty() && draft.text.isEmpty()) resetCurrent()
+                            else pendingReset = ResetOffer(session, draft)
+                        }
+                    }) { Text("Reset") }
+                } else {
+                    Button(onClick = {
+                        if (pendingReset === resetOffer && resetOffer.matches(session, draft)) resetCurrent()
+                    }) { Text("Confirm reset") }
+                    Button(onClick = {
+                        if (pendingReset === resetOffer) pendingReset = null
+                    }) { Text("Cancel reset") }
+                }
             }
+            if (resetOffer != null) Text("Reset clears the timer and any saved or draft mark.")
         }
     }) { panel ->
         val edit = remember(session, draft) { MarkerEdit(session, draft) }
